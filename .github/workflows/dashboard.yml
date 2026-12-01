@@ -3,8 +3,7 @@
 #   for any CPAN module.  Just copy to .github/workflows/dashboard.yml to your repo
 name: Test Dashboard
 
-permissions:
-  contents: write # needed to push to gh-pages
+permissions: {}
 
 on:
   push:
@@ -24,6 +23,8 @@ jobs:
   test:
     runs-on: ubuntu-latest
     if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    permissions:
+      contents: write # needed to push to gh-pages
     strategy:
       matrix:
         perl: ["5.40"]
@@ -35,7 +36,7 @@ jobs:
 
       # Install Perl via perlbrew
       - name: Setup Perl environment
-        uses: shogo82148/actions-setup-perl@v1.44.2
+        uses: shogo82148/actions-setup-perl@v1.44.3
         with:
           perl-version: ${{ matrix.perl }}
           # install cpanminus
@@ -109,7 +110,7 @@ jobs:
             perl Makefile.PL && make install
           else
             echo "Install ATG"
-            cpanm -iqn App::Test::Generator@0.46
+            cpanm -iqn App::Test::Generator@0.51
           fi
 
       - name: Generate dashboard

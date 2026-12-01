@@ -1114,6 +1114,13 @@ sub _get {
 	if(my $cache = $self->{'cache'}) {
 		# A cache that has failed, or holds something that can't be thawed, says
 		# nothing about the data: read the database instead
+		# FIXME: the key is the bare digest, which for a short address is the
+		#	address itself (e.g. 'CA'), so it clashes with other users of a
+		#	shared cache.  ged2site gave Geo::Coder::List and this module the
+		#	same CHI namespace, and List's arrayref under 'CA' made thaw() die
+		#	"Not a scalar string".  The eval below stops the crash, but each
+		#	module still overwrites the other's entry.  Prefix the key (e.g.
+		#	"OA:$digest") or give the cache our own namespace.
 		local $@;
 		if(my $frozen = eval { $cache->get($digest) }) {
 			my $rc = eval { Storable::thaw($frozen) };
