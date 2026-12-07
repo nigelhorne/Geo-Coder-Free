@@ -147,7 +147,7 @@ jobs:
           ls -1 workspace
 
       - name: Setup Perl
-        uses: shogo82148/actions-setup-perl@v1.44.0
+        uses: shogo82148/actions-setup-perl@v1.44.6
         with:
           perl-version: '5.40'
 
@@ -271,7 +271,7 @@ jobs:
           ls -1 workspace
 
       - name: Setup Perl
-        uses: shogo82148/actions-setup-perl@v1.44.0
+        uses: shogo82148/actions-setup-perl@v1.44.6
         with:
           perl-version: '5.40'
 
