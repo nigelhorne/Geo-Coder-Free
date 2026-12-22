@@ -57,7 +57,7 @@ jobs:
         run: |
           if [ "${{ github.repository }}" != "nigelhorne/App-Test-Generator" ]; then
             cpanm -iqn Data::Random::Structure Data::Random::String::Matches Data::Random::String Data::Random
-            cpanm -iqn App::Test::Generator@0.56
+            cpanm -iqn App::Test::Generator@0.57
           fi
 
       - name: Generate the mutants
