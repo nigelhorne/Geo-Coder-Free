@@ -1,4 +1,4 @@
-package Geo::Coder::Free::Display::index;
+package Web::VWF::Display::index;
 
 use strict;
 use warnings;
@@ -14,6 +14,6 @@ our $VERSION = '0.52';
 
 # Display the index page
 
-use parent 'Geo::Coder::Free::Display';
+use parent q{Web::VWF::Display};
 
 1;

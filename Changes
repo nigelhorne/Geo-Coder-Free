@@ -1,6 +1,12 @@
 Revision history for Geo-Coder-Free
 
 0.53
+	[ Incompatible changes ]
+	- The website now runs on Web::VWF (an optional prerequisite, in the website feature):
+	  cgi-bin/page.fcgi is a stub, the pages are in display/ and the templates under
+	  templates/*/Web/VWF/Display/ (French ones in templates/fr/web/)
+	- Removed Geo::Coder::Free::Display, ::Display::index, ::Display::meta_data,
+	  ::Display::query, ::Allow and ::Config; use Web::VWF instead
 	[ Bug Fixes ]
 	- Several patterns in OpenAddresses and Local took quadratic time on long runs
 	  of spaces or commas, over 10 seconds for a 32KB location

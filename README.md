@@ -51,7 +51,7 @@ The `cgi-bin` directory contains a simple DIY geo-coding website:
 cgi-bin/page.fcgi page=query q=1600+Pennsylvania+Avenue+NW+Washington+DC+USA
 ```
 
-The sample website is currently down while a new host is sought.
+The sample website runs on [Web::VWF](https://metacpan.org/pod/Web::VWF) (install it for the `website` feature); the pages are in `display/`.
 When it returns, you will be able to test it with:
 
 ```

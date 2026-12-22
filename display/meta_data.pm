@@ -1,4 +1,4 @@
-package Geo::Coder::Free::Display::meta_data;
+package Web::VWF::Display::meta_data;
 
 use strict;
 use warnings;
@@ -14,7 +14,7 @@ our $VERSION = '0.52';
 
 # Display the meta-data page - the internal status of the server and VWF system
 
-use parent 'Geo::Coder::Free::Display';
+use parent q{Web::VWF::Display};
 
 sub html
 {
@@ -22,14 +22,14 @@ sub html
 	my %args = (ref($_[0]) eq 'HASH') ? %{$_[0]} : @_;
 
 	my $vwf_log = $args{'vwf_log'};
-	my $domain_name = $self->{'info'}->domain_name();
+	my $domain_name = $self->{_info}->domain_name();
 
 	my $datapoints;
 	foreach my $type('web', 'mobile', 'search', 'robot') {
 		my @entries = $vwf_log->type({ domain_name => $domain_name, type => $type });
 		$datapoints .= '{y: ' . scalar(@entries) . ", label: \"$type\"},\n";
-		if($self->{'logger'}) {
-			$self->{'logger'}->debug("$type = " . scalar(@entries));
+		if($self->{_logger}) {
+			$self->{_logger}->debug("$type = " . scalar(@entries));
 		}
 	}
 

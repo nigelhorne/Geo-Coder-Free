@@ -1,4 +1,4 @@
-package Geo::Coder::Free::Display::query;
+package Web::VWF::Display::query;
 
 # Run a query on the database
 
@@ -14,10 +14,15 @@ Version 0.52
 
 =cut
 
-our $VERSION = '0.52';
+our $VERSION = q{0.52};
 
-use parent 'Geo::Coder::Free::Display';
+# One geocoder per FastCGI process, built on first use
+our $geocoder;
+
+use parent q{Web::VWF::Display};
+use Geo::Coder::Free;
 use JSON::MaybeXS;
+use Web::VWF::Utils ();
 # Imported functions are not methods: without this, $obj->croak() and the like
 # would resolve.
 use namespace::clean;
@@ -48,7 +53,11 @@ sub html {
 	delete $params{'page'};
 	delete $params{'lang'};
 
-	my $geocoder = $args{'geocoder'};
+	my $config = $self->{config} || $self->{_config} || {};
+	$geocoder ||= $args{geocoder} || Geo::Coder::Free->new(
+		openaddr => $config->{OPENADDR_HOME} || $ENV{OPENADDR_HOME},
+		cache => Web::VWF::Utils::create_memory_cache(config => $config, logger => $self->{_logger}, namespace => q{query}),
+	);
 
 	my $rc;
 	if(my $q = $params{'q'}) {

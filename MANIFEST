@@ -1,3 +1,9 @@
+Changes
+LICENSE
+MANIFEST			This list of files
+MANIFEST.SKIP
+Makefile.PL
+README.md
 bin/add_record
 bin/address_lookup
 bin/create_db
@@ -7,17 +13,16 @@ bin/gedcom_lookup
 bin/geodecode
 bin/testcgibin
 cgi-bin/page.fcgi
-Changes
 conf/default
 conf/page.l4pconf
 createdatabase.PL
 css/style.css
+display/index.pm
+display/meta_data.pm
+display/query.pm
 ignore.txt
 index.html
 lib/Geo/Coder/Free.pm
-lib/Geo/Coder/Free/Allow.pm
-lib/Geo/Coder/Free/bin/db2sql
-lib/Geo/Coder/Free/Config.pm
 lib/Geo/Coder/Free/DB/MaxMind/admin.pm
 lib/Geo/Coder/Free/DB/MaxMind/admin1.pm
 lib/Geo/Coder/Free/DB/MaxMind/admin2.pm
@@ -25,10 +30,6 @@ lib/Geo/Coder/Free/DB/MaxMind/cities.pm
 lib/Geo/Coder/Free/DB/OpenAddr.pm
 lib/Geo/Coder/Free/DB/openaddresses.pm
 lib/Geo/Coder/Free/DB/vwf_log.pm
-lib/Geo/Coder/Free/Display.pm
-lib/Geo/Coder/Free/Display/index.pm
-lib/Geo/Coder/Free/Display/meta_data.pm
-lib/Geo/Coder/Free/Display/query.pm
 lib/Geo/Coder/Free/Local.pm
 lib/Geo/Coder/Free/MaxMind.pm
 lib/Geo/Coder/Free/MissCache.pm
@@ -37,11 +38,7 @@ lib/Geo/Coder/Free/OpenAddresses/databases/counties.txt
 lib/Geo/Coder/Free/OpenAddresses/databases/states.txt
 lib/Geo/Coder/Free/Provenance.pm
 lib/Geo/Coder/Free/Utils.pm
-LICENSE
-Makefile.PL
-MANIFEST			This list of files
-MANIFEST.SKIP
-README.md
+lib/Geo/Coder/Free/bin/db2sql
 scripts/bare-environment.pl
 scripts/location-predicate-fuzz.pl
 scripts/make_db_force
@@ -55,9 +52,7 @@ t/admin2.t
 t/bin.t
 t/cities.t
 t/comment-spelling.t
-t/config.t
 t/critic.t
-t/display.t
 t/domain.t
 t/downloads.t
 t/dr5hn.t
@@ -108,8 +103,8 @@ t/vars.t
 t/version.t
 t/vwf-sync.t
 t/whosonfirst.t
-templates/default/Geo/Coder/Free/Display/index.tmpl
-templates/default/Geo/Coder/Free/Display/meta_data.tmpl
-templates/default/Geo/Coder/Free/Display/query.txt
-templates/fr/Geo/Coder/Free/Display/index.tmpl
+templates/default/Web/VWF/Display/index.tmpl
+templates/default/Web/VWF/Display/meta_data.tmpl
+templates/default/Web/VWF/Display/query.txt
+templates/fr/web/Web/VWF/Display/index.tmpl
 typhoon/openaddresses.ddl
