@@ -756,11 +756,11 @@ a decimal number.
 
 =head4 input
 
-    # Input schema (Params::Validate::Strict) - also accepts a hashref or a bare "lat,long" string
-    latlng => { type => 'string', optional => 1 }   # "lat,long"
-    lat    => { type => 'number', optional => 1 }   # with lon or long, when latlng isn't given
-    lon    => { type => 'number', optional => 1 }
-    long   => { type => 'number', optional => 1 }
+    # Input schema (Params::Validate::Strict) - latlng or lat+lon required; also accepts a hashref or a bare "lat,long" string
+    latlng => { type => 'string', optional => 1, matches => qr/\A-?[0-9]+\.?[0-9]*,-?[0-9]+\.?[0-9]*\z/ }   # "lat,long"
+    lat    => { type => 'number', optional => 1, matches => qr/\A-?[0-9]+\.?[0-9]*\z/ }   # with lon or long, when latlng isn't given
+    lon    => { type => 'number', optional => 1, matches => qr/\A-?[0-9]+\.?[0-9]*\z/ }
+    long   => { type => 'number', optional => 1, matches => qr/\A-?[0-9]+\.?[0-9]*\z/ }
 
 The domain of a coordinate:
 

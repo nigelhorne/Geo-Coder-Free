@@ -578,11 +578,11 @@ C<geocode()> with no arguments - and stays a croak on either setting.
 =head4 input
 
     # Input schema (Params::Validate::Strict) - at least one of location or scantext is required
-    location     => { type => 'scalar',   optional => 1 }  # address string
-    scantext     => { type => 'scalar',   optional => 1 }  # free text to scan for place names
+    location     => { type => 'scalar',   optional => 1, matches => qr/\A(?=.*\D).+\z/s }  # address string
+    scantext     => { type => 'scalar',   optional => 1, matches => qr/\A(?=.*\D).+\z/s }  # free text to scan for place names
     region       => { type => 'scalar',   optional => 1 }  # ISO 3166-1 alpha-2 country code hint
     ignore_words => { type => 'arrayref', optional => 1 }  # words to suppress during scantext scan
-    on_error     => { type => 'scalar',   optional => 1 }  # 'croak' (default) or 'undef'
+    on_error     => { type => 'scalar',   optional => 1, memberof => ['croak', 'undef'] }  # 'croak' (default) or 'undef'
 
 The domain of each parameter:
 
@@ -962,7 +962,7 @@ the same handful of places thousands of times costs the handful of lookups.
     # Input schema (Params::Validate::Strict) - values required, options optional
     values   => { type => 'arrayref' }                  # location strings, one per row
     region   => { type => 'scalar', optional => 1 }     # ISO 3166-1 alpha-2 country code hint
-    on_error => { type => 'scalar', optional => 1 }     # 'croak' (the default) or 'undef'
+    on_error => { type => 'scalar', optional => 1, memberof => ['croak', 'undef'] }  # 'croak' (the default) or 'undef'
 
 The domain of each parameter:
 
@@ -1308,7 +1308,7 @@ OpenAddresses is attempted first when available.
 =head4 input
 
     # Input schema (Params::Validate::Strict) - latlng required
-    latlng => { type => 'scalar' }  # "$lat,$long" comma-separated decimal degrees
+    latlng => { type => 'scalar', matches => qr/\A-?[0-9]+\.?[0-9]*,-?[0-9]+\.?[0-9]*\z/ }  # "$lat,$long" comma-separated decimal degrees
     # NOTE: separate lat/lon/long keys are NOT supported at the Geo::Coder::Free
     # (facade) level.  When no OpenAddresses backend is configured, passing
     # lat/lon/long instead of latlng will croak "not yet supported".
@@ -1324,7 +1324,7 @@ or an odd list longer than one, croaks C<Usage:>.
 =head4 output
 
     # Output schema (Return::Set)
-    { type => 'object', isa => 'Geo::Location::Point', optional => 1 }
+    { type => 'string', optional => 1 }   # place name, or undef when not found
 
 =cut
 
@@ -1414,7 +1414,9 @@ sub run {
 	require Data::Dumper;
 
 	my $class    = shift;
-	my $location = join ' ', @_;
+	my @words = @_;
+	@words = @{ $words[0] } if(@words == 1 && ref($words[0]) eq 'ARRAY');
+	my $location = join ' ', map { defined($_) ? $_ : '' } @words;
 
 	my @rc = $ENV{'OPENADDR_HOME'}
 		? $class->new(openaddr => $ENV{'OPENADDR_HOME'})->geocode($location)

@@ -706,10 +706,10 @@ sub geocode {
 =head4 input
 
     # Input schema (Params::Validate::Strict) - latlng or lat+lon required
-    latlng => { type => 'scalar', optional => 1 }  # "$lat,$long" comma-separated decimal degrees
-    lat    => { type => 'scalar', optional => 1 }  # latitude  (alternative to latlng)
-    lon    => { type => 'scalar', optional => 1 }  # longitude (alternative to latlng)
-    long   => { type => 'scalar', optional => 1 }  # alias for lon
+    latlng => { type => 'scalar', optional => 1, matches => qr/\A-?[0-9]+\.?[0-9]*,-?[0-9]+\.?[0-9]*\z/ }  # "$lat,$long" comma-separated decimal degrees
+    lat    => { type => 'scalar', optional => 1, matches => qr/\A-?[0-9]+\.?[0-9]*\z/ }  # latitude  (alternative to latlng)
+    lon    => { type => 'scalar', optional => 1, matches => qr/\A-?[0-9]+\.?[0-9]*\z/ }  # longitude (alternative to latlng)
+    long   => { type => 'scalar', optional => 1, matches => qr/\A-?[0-9]+\.?[0-9]*\z/ }  # alias for lon
 
 The domain of the coordinates:
 

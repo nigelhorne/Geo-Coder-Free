@@ -101,7 +101,7 @@ Parameters:
 - config: Configuration hash reference (required)
 - logger: Logger object (optional)
 - namespace: Cache namespace (optional)
-- root_dir: Root directory override (optional)
+- root_dir: Root directory override (required for file-based drivers; an existing writable directory)
 
 Returns: CHI cache object
 
