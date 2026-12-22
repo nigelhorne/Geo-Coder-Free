@@ -36,7 +36,7 @@ jobs:
 
       # Install Perl via perlbrew
       - name: Setup Perl environment
-        uses: shogo82148/actions-setup-perl@v1.44.3
+        uses: shogo82148/actions-setup-perl@5ea674d4659deeadfc66a192e90a239404c012f2 # v1.44.6
         with:
           perl-version: ${{ matrix.perl }}
           # install cpanminus
@@ -68,6 +68,7 @@ jobs:
         run: |
           cpanm --skip-satisfied --notest --installdeps --verbose .
           cpanm -iqn --skip-satisfied \
+              Test::Returns \
               Test::Most \
               Test::Mockingbird \
               'Devel::Cover@1.51' \
@@ -110,7 +111,7 @@ jobs:
             perl Makefile.PL && make install
           else
             echo "Install ATG"
-            cpanm -iqn App::Test::Generator@0.51
+            cpanm -iqn App::Test::Generator@0.56
           fi
 
       - name: Generate dashboard
