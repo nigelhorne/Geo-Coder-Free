@@ -290,7 +290,7 @@ a.intra-dot:hover { color: #7700bb; }
 <body>
 <button class="toggle" onclick="toggleTheme()">🌙 Toggle Theme</button>
 <div class="nav">&larr; <a href="../Free.pm.html">lib/Geo/Coder/Free.pm</a> &nbsp; <a href="../../../../../index.html">&uarr; Dashboard</a> &nbsp; &nbsp;
-<a href="https://github.com/nigelhorne/Geo-Coder-Free/blob/3eb3fce6eab6a6d04882684e589bef140606b049/lib/Geo/Coder/Free/Local.pm" target="_blank">View on GitHub &#128269;</a></div>
+<a href="https://github.com/nigelhorne/Geo-Coder-Free/blob/a1846642d4f935025af3beb9fbb4c403875e7ea5/lib/Geo/Coder/Free/Local.pm" target="_blank">View on GitHub &#128269;</a></div>
 <h1>lib/Geo/Coder/Free/Local.pm &mdash; Duplicate Code Regions</h1>
 <div class="legend cpd-legend">
   <span class="cpd-dot">&#9670;</span> Amber lines duplicate code in another file &mdash; hover for location.<br>
@@ -1005,10 +1005,10 @@ a.intra-dot:hover { color: #7700bb; }
   706: =head4 input
   707: 
   708:     # Input schema (Params::Validate::Strict) - latlng or lat+lon required
-  709:     latlng =&gt; { type =&gt; 'scalar', optional =&gt; 1 }  # "$lat,$long" comma-separated decimal degrees
-  710:     lat    =&gt; { type =&gt; 'scalar', optional =&gt; 1 }  # latitude  (alternative to latlng)
-  711:     lon    =&gt; { type =&gt; 'scalar', optional =&gt; 1 }  # longitude (alternative to latlng)
-  712:     long   =&gt; { type =&gt; 'scalar', optional =&gt; 1 }  # alias for lon
+  709:     latlng =&gt; { type =&gt; 'scalar', optional =&gt; 1, matches =&gt; qr/\A-?[0-9]+\.?[0-9]*,-?[0-9]+\.?[0-9]*\z/ }  # "$lat,$long" comma-separated decimal degrees
+  710:     lat    =&gt; { type =&gt; 'scalar', optional =&gt; 1, matches =&gt; qr/\A-?[0-9]+\.?[0-9]*\z/ }  # latitude  (alternative to latlng)
+  711:     lon    =&gt; { type =&gt; 'scalar', optional =&gt; 1, matches =&gt; qr/\A-?[0-9]+\.?[0-9]*\z/ }  # longitude (alternative to latlng)
+  712:     long   =&gt; { type =&gt; 'scalar', optional =&gt; 1, matches =&gt; qr/\A-?[0-9]+\.?[0-9]*\z/ }  # alias for lon
   713: 
   714: The domain of the coordinates:
   715: 

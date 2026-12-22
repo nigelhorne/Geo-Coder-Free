@@ -1,0 +1,2227 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>File: lib/Geo/Coder/Free/Local.pm</title>
+<style>
+
+/* --------------------------------------------------
+   CSS Variables (Light Mode Default)
+-------------------------------------------------- */
+
+:root {
+    --bg: #ffffff;
+    --text: #000000;
+    --table-header: #333;
+    --table-header-text: #ffffff;
+
+    --survived-1: #f8d7da;
+    --survived-2: #f5b7b1;
+    --survived-3: #ec7063;
+
+    --killed: #d4edda;
+    --border: #cccccc;
+}
+
+/* --------------------------------------------------
+   Dark Mode Overrides
+-------------------------------------------------- */
+
+html[data-theme='dark'] {
+    --bg: #1e1e1e;
+    --text: #dddddd;
+    --table-header: #222;
+    --table-header-text: #ffffff;
+
+    --survived-1: #5c2b2e;
+    --survived-2: #7b2c2f;
+    --survived-3: #a93226;
+
+    --killed: #1e4620;
+    --border: #555;
+}
+
+/* --------------------------------------------------
+   Global Styles
+-------------------------------------------------- */
+
+body {
+	font-family: sans-serif;
+	background: var(--bg);
+	color: var(--text);
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+th {
+    background: var(--table-header);
+    color: var(--table-header-text);
+}
+
+.survived-1 { background-color: var(--survived-1); }
+.survived-2 { background-color: var(--survived-2); }
+.survived-3 { background-color: var(--survived-3); }
+
+.killed { background-color: var(--killed); }
+
+.legend {
+    border: 1px solid #ccc;
+    background: #fafafa;
+    padding: 10px;
+    margin: 15px 0;
+    font-size: 0.9em;
+}
+
+.legend pre {
+    background: #f4f4f4;
+    padding: 5px;
+}
+
+.legend-box {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    margin: 0 6px 0 20px;
+    vertical-align: middle;
+    border: 1px solid var(--border);
+}
+
+/* White box for non-mutated lines */
+.legend-box.none {
+	background-color: var(--bg);
+}
+
+/* --------------------------------------------------
+   Suggested Test Box Styling
+   Theme-aware and readable in light & dark modes
+-------------------------------------------------- */
+
+.suggested-test {
+    margin-top: 6px;
+    margin-bottom: 12px;
+
+    /* Use theme variables instead of hardcoded colors */
+    background: var(--bg);
+    color: var(--text);
+
+    padding: 8px;
+    border-radius: 4px;
+
+    /* Subtle border for visual separation */
+    border: 1px solid var(--border);
+}
+
+/* Label styling */
+.suggest-label {
+    font-weight: bold;
+    margin-bottom: 4px;
+}
+
+/* Ensure the test code block inherits readable colors */
+.suggested-test pre {
+    background: transparent;   /* Prevent nested dark blocks */
+    color: inherit;            /* Match theme text color */
+    margin: 0;
+    font-family: monospace;
+}
+
+pre { line-height: 1.4; }
+
+pre > details {
+    margin: 0.2em 0;
+}
+
+pre > details:first-child {
+    margin-top: 0;
+}
+
+pre > details:last-child {
+    margin-bottom: 0;
+}
+
+pre details,
+pre summary,
+pre ul,
+pre li {
+    white-space: normal;
+    margin: 0;
+    padding: 0;
+    line-height: 1.2;
+}
+
+.nav { margin-bottom: 1em; }
+
+.toggle {
+    float: right;
+    cursor: pointer;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+}
+
+/* Tooltip container */
+.tooltip {
+	position: relative;
+	cursor: help;
+}
+
+/* Tooltip bubble */
+.tooltip:hover::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    left: 0;
+    top: 100%;
+    background: var(--table-header);
+    color: var(--table-header-text);
+    padding: 6px 10px;
+    white-space: normal;
+    max-width: 300px;
+    min-width: 30ch;
+    font-size: 12px;
+    border-radius: 6px;
+    z-index: 1000;
+    margin-left: 10ch;   /* move tooltip ~10 characters to the right */
+}
+
+.mutant-details {
+	margin-left: 2em;
+	font-size: 0.9em;
+}
+
+/* Indent the list of mutations that displays when expanding by 8 characters */
+pre details.mutant-details ul {
+	padding-left: 8ch;
+	margin: 0.2em 0;
+}
+
+.mutant-details summary {
+	cursor: pointer;
+	font-weight: bold;
+}
+
+.lcsaj-dot {
+    color: #5555ff;
+    font-size: 10px;
+    margin-right: 3px;
+}
+
+.lcsaj-dot-uncovered {
+    color: #cc4444;
+    font-size: 10px;
+    margin-right: 3px;
+}
+
+.lcsaj-tip {
+	position: relative;
+	display: inline-block;
+}
+
+.lcsaj-tip .lcsaj-tip-text {
+	visibility: hidden;
+	background-color: #333;
+	color: #fff;
+	padding: 4px 8px;
+	border-radius: 4px;
+	font-size: 11px;
+	white-space: nowrap;
+	position: fixed;
+	z-index: 9999;
+	pointer-events: none;
+}
+
+.lcsaj-tip:hover .lcsaj-tip-text {
+	visibility: visible;
+}
+
+.cpd-dot {
+    color: #cc8800;
+    font-size: 10px;
+    margin-right: 3px;
+    cursor: help;
+    text-decoration: none;
+}
+a.cpd-dot { cursor: pointer; }
+a.cpd-dot:hover { color: #ff8800; }
+
+.cpd-tip {
+    position: relative;
+    display: inline-block;
+}
+
+.cpd-tip .cpd-tip-text {
+    visibility: hidden;
+    background-color: #333;
+    color: #fff;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    white-space: nowrap;
+    position: fixed;
+    z-index: 9999;
+    pointer-events: none;
+}
+
+.cpd-tip:hover .cpd-tip-text {
+    visibility: visible;
+}
+
+/* CPD drill-down page styles */
+.dup-line { background-color: #fff3cd; display: block; }
+.dup-line:hover { background-color: #ffe082; }
+.intra-dot { color: #9944cc; margin-right: 4px; cursor: help; text-decoration: none; }
+a.intra-dot { cursor: pointer; }
+a.intra-dot:hover { color: #7700bb; }
+.cpd-legend {
+    background: #fff3cd;
+    border: 1px solid #ffc107;
+    border-radius: 4px;
+    display: inline-block;
+    padding: 6px 10px;
+    margin-bottom: 1em;
+    font-size: 0.9em;
+}
+
+</style>
+</head>
+<body>
+<button class="toggle" onclick="toggleTheme()">🌙 Toggle Theme</button>
+<h1>lib/Geo/Coder/Free/Local.pm</h1>
+<div class="nav"><a href="Utils.pm.html">⬅ Previous</a> <a href="../../../../../index.html">Index</a>
+ <a href="Config.pm.html">Next ➡</a></div><p><em>2 killed mutant(s) made the tests hang and were stopped by --timeout.</em></p>
+<div class='summary'>
+<strong>Structural Coverage (Approximate)</strong><p>
+TER1 (Statement): 83.55%<br>
+TER2 (Branch): 71.25%<br>
+TER3 (LCSAJ): 100.0% (23/23)<br>
+Approximate LCSAJ segments: 241<br>
+</div>
+
+    <div class="legend">
+        <h3>LCSAJ Legend</h3>
+
+        <p>
+        <span class="lcsaj-dot">●</span>
+        <b>Covered</b> — this LCSAJ path was executed during testing.
+        </p>
+
+        <p>
+        <span class="lcsaj-dot-uncovered">●</span>
+        <b>Not covered</b> — this LCSAJ path was never executed. These are the paths to focus on.
+        </p>
+
+        <p>
+        Multiple dots on a line indicate that multiple control-flow paths begin at that line.
+        Hovering over any dot shows:
+        </p>
+
+        <pre>
+        start → end → jump
+        </pre>
+
+        <ul>
+        <li><b>start</b> – first line of the linear sequence</li>
+        <li><b>end</b> – last line before control flow changes</li>
+        <li><b>jump</b> – line execution jumps to next</li>
+        </ul>
+
+        <p>
+        Uncovered paths show <b>[NOT COVERED]</b> in the tooltip.
+	</p>
+    </div>
+
+    <div class="legend">
+        <h3>Duplication Legend (CPD) &mdash; <a href="../../../../../cpd_html/lib/Geo/Coder/Free/Local.pm.html" target="_blank">View full CPD report &#128269;</a></h3>
+        <p>
+        <span class="cpd-dot">&#9670;</span>
+        <b>Duplicate block</b> &mdash; this line is part of a code block duplicated elsewhere.
+        Hover to see the matching location.
+        </p>
+        <p>
+        Multiple diamonds on a line mean the block is duplicated in more than one other place.
+        </p>
+    </div>
+
+		<div class="legend">
+			<h3>Mutant Testing Legend</h3>
+			<span class="legend-box survived-1"></span> Survived (tests missed this)
+			<span class="legend-box killed"></span> Killed (tests detected this)
+			<span class="legend-box none"></span> No mutation
+		</div>
+	<pre>
+<span class="">    1: package Geo::Coder::Free::Local;
+</span><span class="">    2: 
+</span><span class="">    3: use strict;
+</span><span class="">    4: use warnings;
+</span><span class="">    5: use autodie qw(:all);
+</span><span class="">    6: 
+</span><span class="">    7: use Carp;
+</span><span class="">    8: use Geo::Location::Point 0.19;	# 0.16 stores false values; 0.19 derives an accuracy from the fields matched
+</span><span class="">    9: use Geo::Coder::Free::MissCache;
+</span><span class="">   10: use Geo::Coder::Free::Provenance qw(GEOCODER);
+</span><span class="">   11: use Geo::Coder::Free::Utils qw(_abbreviate _normalize);
+</span><span class="">   12: use Geo::StreetAddress::US;
+</span><span class="">   13: use Lingua::EN::AddressParse;
+</span><span class="">   14: use Locale::CA;
+</span><span class="">   15: use Locale::US;
+</span><span class="">   16: use Object::Configure;
+</span><span class="">   17: use Params::Get;
+</span><span class="">   18: use Readonly;
+</span><span class="">   19: use Text::xSV::Slurp;
+</span><span class="">   20: # Imported functions are not methods: without this, $obj-&gt;croak() and the like
+</span><span class="">   21: # would resolve.
+</span><span class="">   22: use namespace::clean;
+</span><span class="">   23: 
+</span><span class="">   24: =encoding utf-8
+</span><span class="">   25: 
+</span><span class="">   26: =head1 NAME
+</span><span class="">   27: 
+</span><span class="">   28: Geo::Coder::Free::Local - Geocode using user-curated local data
+</span><span class="">   29: 
+</span><span class="">   30: =head1 VERSION
+</span><span class="">   31: 
+</span><span class="">   32: Version 0.52
+</span><span class="">   33: 
+</span><span class="">   34: =cut
+</span><span class="">   35: 
+</span><span class="">   36: our $VERSION = &#39;0.52&#39;;
+</span><span class="">   37: 
+</span><span class="">   38: =head1 SYNOPSIS
+</span><span class="">   39: 
+</span><span class="">   40:     use Geo::Coder::Free::Local;
+</span><span class="">   41: 
+</span><span class="">   42:     my $geocoder = Geo::Coder::Free::Local-&gt;new();
+</span><span class="">   43:     my $location = $geocoder-&gt;geocode(location =&gt; &#39;Ramsgate, Kent, UK&#39;);
+</span><span class="">   44:     printf &quot;lat=%.6f lon=%.6f\n&quot;, $location-&gt;lat(), $location-&gt;long();
+</span><span class="">   45: 
+</span><span class="">   46: =head1 DESCRIPTION
+</span><span class="">   47: 
+</span><span class="">   48: Provides geocoding via a user-curated CSV dataset embedded in the module&#39;s
+</span><span class="">   49: C&lt;__DATA__&gt; section.  Locations in the data were verified by GPS and by
+</span><span class="">   50: inspecting geotagged photographs.  The data is read once at construction time
+</span><span class="">   51: and indexed for fast lookup.
+</span><span class="">   52: 
+</span><span class="">   53: This is the highest-priority backend tried by C&lt;Geo::Coder::Free&gt;.
+</span><span class="">   54: 
+</span><span class="">   55: =head1 LIMITATIONS
+</span><span class="">   56: 
+</span><span class="">   57: =over 4
+</span><span class="">   58: 
+</span><span class="">   59: =item * The embedded C&lt;__DATA__&gt; dataset covers only a small set of hand-picked locations.
+</span><span class="">   60: There is no mechanism for non-authors to contribute data without patching the module.
+</span><span class="">   61: 
+</span><span class="">   62: =item * Canadian and Australian address parsing is not yet implemented; those queries return C&lt;undef&gt;.
+</span><span class="">   63: 
+</span><span class="">   64: =item * C&lt;_search&gt; performs an O(n) linear scan through all rows.  The hash-based
+</span><span class="">   65: index in C&lt;new()&gt; handles exact string matches; no index exists for partial field matches.
+</span><span class="">   66: 
+</span><span class="">   67: =item * C&lt;our %alternatives&gt; duplicates mappings in C&lt;Geo::Coder::Free::__DATA__&gt;.
+</span><span class="">   68: Both should be consolidated into a shared external config file.
+</span><span class="">   69: 
+</span><span class="">   70: =item * C&lt;$libpostal_is_installed&gt; is a module-level (effectively global) flag.
+</span><span class="">   71: Not thread-safe in a forking or threaded Perl deployment.
+</span><span class="">   72: 
+</span><span class="">   73: =item * The C&lt;__DATA__&gt; filehandle is a one-shot resource.  The first call to
+</span><span class="">   74: C&lt;new()&gt; exhausts it with C&lt;my @data = E&lt;lt&gt;DATAE&lt;gt&gt;&gt;; every subsequent
+</span><span class="">   75: C&lt;new()&gt; in the same process reads zero rows and builds an empty index.
+</span><span class="">   76: Construct exactly one C&lt;Local&gt; object per process and share it.
+</span><span class="">   77: 
+</span><span class="">   78: =item * The hash-index key is C&lt;lc(Geo::Location::Point-E&lt;gt&gt;new($row)-E&lt;gt&gt;as_string())&gt;,
+</span><span class="">   79: which B&lt;includes the C&lt;name&gt; field&gt;.  To get a direct index hit the caller must
+</span><span class="">   80: supply the full string with the venue/place name as the leading component;
+</span><span class="">   81: an address that omits the name falls through to the slower O(n) C&lt;_search&gt; path.
+</span><span class="">   82: 
+</span><span class="">   83: =back
+</span><span class="">   84: 
+</span><span class="">   85: =cut
+</span><span class="">   86: 
+</span><span class="">   87: # Libpostal detection states - avoid magic numbers
+</span><span class="">   88: use constant LIBPOSTAL_UNKNOWN       =&gt; 0;
+</span><span class="">   89: use constant LIBPOSTAL_INSTALLED     =&gt; 1;
+</span><span class="">   90: use constant LIBPOSTAL_NOT_INSTALLED =&gt; -1;
+</span><span class="">   91: 
+</span><span class="">   92: # Module-level singleton flags - see LIMITATIONS re: thread safety.
+</span><span class="">   93: our $libpostal_is_installed = LIBPOSTAL_UNKNOWN;
+</span><span class="">   94: 
+</span><span class="">   95: # Lazily initialised Locale singletons to avoid repeated object construction
+</span><span class="">   96: # (Locale::US-&gt;new() and Locale::CA-&gt;new() are called multiple times per geocode;
+</span><span class="">   97: # caching them reduces object churn on busy lookups).
+</span><span class="">   98: my $_locale_us;
+</span><span class="">   99: my $_locale_ca;
+</span><span class="">  100: 
+</span><span class="">  101: # Confidence thresholds for _search results, aligned with OpenAddresses backend
+</span><span class="">  102: Readonly::Scalar my $CONF_EXACT  =&gt; 1.0;
+</span><span class="">  103: Readonly::Scalar my $CONF_HIGH   =&gt; 0.7;
+</span><span class="">  104: Readonly::Scalar my $CONF_MEDIUM =&gt; 0.5;
+</span><span class="">  105: 
+</span><span class="">  106: # Hard-coded place-name aliases for ambiguous or database-inconsistent locations.
+</span><span class="">  107: # MAINTENANCE NOTE: the same mappings appear in Geo::Coder::Free::__DATA__.
+</span><span class="">  108: # Both should eventually be replaced by a shared external config file.
+</span><span class="">  109: our %alternatives = (
+</span><span class="">  110: 	&#39;ST LAWRENCE, THANET, KENT&#39; =&gt; &#39;RAMSGATE, KENT&#39;,
+</span><span class="">  111: 	&#39;ST PETERS, THANET, KENT&#39;   =&gt; &#39;ST PETERS, KENT&#39;,
+</span><span class="">  112: 	&#39;MINSTER, THANET, KENT&#39;     =&gt; &#39;RAMSGATE, KENT&#39;,
+</span><span class="">  113: 	&#39;TYNE AND WEAR&#39;             =&gt; &#39;BOROUGH OF NORTH TYNESIDE&#39;,
+</span><span class="">  114: );
+</span><span class="">  115: 
+</span><span class="">  116: =head1 METHODS
+</span><span class="">  117: 
+</span><span class="">  118: =head2 new
+</span><span class="">  119: 
+</span><span class="">  120: =head3 SYNOPSIS
+</span><span class="">  121: 
+</span><span class="">  122:     my $geocoder = Geo::Coder::Free::Local-&gt;new();
+</span><span class="">  123:     my $geocoder = Geo::Coder::Free::Local-&gt;new(cache =&gt; $chi_cache);
+</span><span class="">  124: 
+</span><span class="">  125: =head3 DESCRIPTION
+</span><span class="">  126: 
+</span><span class="">  127: Constructor.  Reads the C&lt;__DATA__&gt; CSV block, builds a hash-based lookup
+</span><span class="">  128: index, and derives the geographic centre of any city/state/country cluster
+</span><span class="">  129: containing three or more data points.
+</span><span class="">  130: 
+</span><span class="">  131: B&lt;One-shot filehandle&gt;: the C&lt;DATA&gt; handle is consumed on the first call to
+</span><span class="">  132: C&lt;new()&gt;.  Any subsequent call to C&lt;new()&gt; returns an object whose dataset and
+</span><span class="">  133: index are both empty.  In code that constructs multiple C&lt;Local&gt; objects (e.g.
+</span><span class="">  134: in tests) construct B&lt;exactly one&gt; instance and reuse it across all callers.
+</span><span class="">  135: 
+</span><span class="">  136: =head3 API SPECIFICATION
+</span><span class="">  137: 
+</span><span class="">  138: =head4 input
+</span><span class="">  139: 
+</span><span class="">  140:     # Input schema (Params::Validate::Strict)
+</span><span class="">  141:     cache =&gt; { type =&gt; &#39;object&#39;, optional =&gt; 1, can =&gt; [&#39;get&#39;, &#39;set&#39;] }  # CHI-compatible cache object
+</span><span class="">  142: 
+</span><span class="">  143: =head4 output
+</span><span class="">  144: 
+</span><span class="">  145:     # Output schema (Return::Set)
+</span><span class="">  146:     { type =&gt; &#39;object&#39;, isa =&gt; &#39;Geo::Coder::Free::Local&#39; }
+</span><span class="">  147: 
+</span><span class="">  148: =head3 FORMAL SPECIFICATION
+</span><span class="">  149: 
+</span><span class="">  150:     LocalState ::= &acirc;&#159;&uml;&acirc;&#159;&uml; data  : seq Row;
+</span><span class="">  151:                        index : Map[STRING &acirc;&#134;&#146; Row];
+</span><span class="">  152:                        cache : Map[STRING &acirc;&#134;&#146; Point] &acirc;&#159;&copy;&acirc;&#159;&copy;
+</span><span class="">  153: 
+</span><span class="">  154:     Init : Params &acirc;&#134;&#146; LocalState
+</span><span class="">  155:     &acirc;&#136;&#128; p : Params &acirc;&#128;&cent;
+</span><span class="">  156:       let rows    == parse_csv(__DATA__) &acirc;&#136;&ordf; geographic_centres(__DATA__) &acirc;&#128;&cent;
+</span><span class="">  157:       let idx_key == &Icirc;&raquo; r &acirc;&#128;&cent; lc(Point(r).as_string()) &acirc;&#128;&cent;
+</span><span class="">  158:       LocalState.index = { idx_key(r) &acirc;&#134;&brvbar; r | r &acirc;&#136;&#136; rows }
+</span><span class="">  159: 
+</span><span class="">  160: =cut
+</span><span class="">  161: 
+</span><span class="">  162: sub new {
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">163 → 166 → 172</span></span>  163: 	my $class = shift;
+</span><span class="">  164: 	my $params = Params::Get::get_params(undef, @_) // {};
+</span><span class="">  165: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  166: 	if (!defined($class)) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  167: 		$class = __PACKAGE__;	# FIXME: only works when no arguments are given
+</span><span class="">  168: 	} elsif (ref($class)) {
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  169: 		return bless { %{$class}, %{$params} }, ref($class);
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  170: 	}
+</span><span class="">  171: 
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">172 → 201 → 211</span></span>  172: 	$params = Object::Configure::configure($class, $params);
+</span><span class="">  173: 
+</span><span class="">  174: 	# The caller&#39;s $/ says nothing about how this data is laid out, whether
+</span><span class="">  175: 	# read here or parsed by Text::xSV::Slurp below
+</span><span class="">  176: 	local $/ = &quot;\n&quot;;
+</span><span class="">  177: 	my @data = &lt;DATA&gt;;
+</span><span class="">  178: 
+</span><span class="">  179: 	my $self = bless {
+</span><span class="">  180: 		data =&gt; xsv_slurp(
+</span><span class="">  181: 			shape    =&gt; &#39;aoh&#39;,
+</span><span class="">  182: 			text_csv =&gt; {
+</span><span class="">  183: 				allow_loose_quotes =&gt; 1,
+</span><span class="">  184: 				blank_is_undef     =&gt; 1,
+</span><span class="">  185: 				empty_is_undef     =&gt; 1,
+</span><span class="">  186: 				binary             =&gt; 1,
+</span><span class="">  187: 				escape_char        =&gt; &#39;\\&#39;,
+</span><span class="">  188: 			},
+</span><span class="">  189: 			string =&gt; \join(&#39;&#39;, grep { !/^\s*(#|$)/ } @data),
+</span><span class="">  190: 		),
+</span><span class="">  191: 		%{$params},
+</span><span class="">  192: 	}, $class;
+</span><span class="">  193: 
+</span><span class="">  194: 	# Derive geographic centres from clusters of 3+ co-located data points,
+</span><span class="">  195: 	# adding implicit town/city records to the dataset.
+</span><span class="">  196: 	my $towns = _find_geographic_centres($self-&gt;{&#39;data&#39;});
+</span><span class="">  197: 	push @{$self-&gt;{&#39;data&#39;}}, @{$towns} if $towns;
+</span><span class="">  198: 
+</span><span class="">  199: 	# Build a hash index on the stringified Geo::Location::Point representation
+</span><span class="">  200: 	# so that exact-match lookups avoid the O(n) scan in _search.
+</span><span class="">  201: 	for my $row (@{$self-&gt;{&#39;data&#39;}}) {
+</span><span class="">  202: 		my $key = lc(Geo::Location::Point-&gt;new($row)-&gt;as_string());
+</span><span class="">  203: 		$self-&gt;{&#39;index&#39;}{$key} = $row;
+</span><span class="">  204: 	}
+</span><span class="">  205: 
+</span><span class="">  206: 	# Build an O(1) region existence index used by geocode() to skip the O(n)
+</span><span class="">  207: 	# grep before _search when no rows for the requested state/country exist.
+</span><span class="">  208: 	# Major: every (state|country) pair in the dataset is represented here.
+</span><span class="">  209: 	# Minor: if geocode&#39;s target pair is absent, _search can never match.
+</span><span class="">  210: 	# Conclusion: early return is safe - eliminates the O(n) grep per call.
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">211 → 211 → 216</span></span>  211: 	for my $row (@{$self-&gt;{&#39;data&#39;}}) {
+</span><span class="">  212: 		my $rk = uc($row-&gt;{&#39;state&#39;} // &#39;&#39;) . &#39;|&#39; . uc($row-&gt;{&#39;country&#39;} // &#39;&#39;);
+</span><span class="">  213: 		$self-&gt;{&#39;region_index&#39;}{$rk} = 1;
+</span><span class="">  214: 	}
+</span><span class="">  215: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  216: 	return $self;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  217: }
+</span><span class="">  218: 
+</span><span class="">  219: # What this backend counts as a miss, and where the whole process remembers
+</span><span class="">  220: # it.  The data is in __DATA__, so every instance has the same data and a miss
+</span><span class="">  221: # found by one is a miss for all of them.
+</span><span class="">  222: sub _miss_scope {
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  223: 	return Geo::Coder::Free::MissCache-&gt;scope_for(&#39;Local&#39;);
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  224: }
+</span><span class="">  225: 
+</span><span class="">  226: sub _missed {
+</span><span class="">  227: 	my ($self, $lc) = @_;
+</span><span class="">  228: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  229: 	return Geo::Coder::Free::MissCache-&gt;missed($self-&gt;_miss_scope(), $lc);
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  230: }
+</span><span class="">  231: 
+</span><span class="">  232: sub _remember_miss {
+</span><span class="">  233: 	my ($self, $lc) = @_;
+</span><span class="">  234: 
+</span><span class="">  235: 	Geo::Coder::Free::MissCache-&gt;remember($self-&gt;_miss_scope(), $lc);
+</span><span class="">  236: 	return;
+</span><span class="">  237: }
+</span><span class="">  238: 
+</span><span class="">  239: =head2 reads
+</span><span class="">  240: 
+</span><span class="">  241:     my $count = $geocoder-&gt;reads();
+</span><span class="">  242: 
+</span><span class="">  243: How many times this backend has searched its dataset since the object was
+</span><span class="">  244: created.  A lookup answered from the index, from the result cache or from the
+</span><span class="">  245: shared miss cache does not increase it, so C&lt;geocode_many()&gt; can take the count
+</span><span class="">  246: before and after a value to tell a lookup that cost a search from one that was
+</span><span class="">  247: answered from a cache.
+</span><span class="">  248: 
+</span><span class="">  249: =head3 API SPECIFICATION
+</span><span class="">  250: 
+</span><span class="">  251: =head4 input
+</span><span class="">  252: 
+</span><span class="">  253:     # Input schema (Params::Validate::Strict)
+</span><span class="">  254:     # none
+</span><span class="">  255: 
+</span><span class="">  256: =head4 output
+</span><span class="">  257: 
+</span><span class="">  258:     # Output schema (Return::Set)
+</span><span class="">  259:     { type =&gt; &#39;integer&#39;, min =&gt; 0 }   # 0 for a new object
+</span><span class="">  260: 
+</span><span class="">  261: =cut
+</span><span class="">  262: 
+</span><span class="">  263: sub reads {
+</span><span class="">  264: 	my $self = shift;
+</span><span class="">  265: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  266: 	return $self-&gt;{&#39;reads&#39;} // 0;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  267: }
+</span><span class="">  268: 
+</span><span class="">  269: =head2 geocode
+</span><span class="">  270: 
+</span><span class="">  271: =head3 SYNOPSIS
+</span><span class="">  272: 
+</span><span class="">  273:     my $pt = $geocoder-&gt;geocode(location =&gt; &#39;203 E Chatsworth Rd, Reisterstown, Baltimore, MD, US&#39;);
+</span><span class="">  274:     print $pt-&gt;lat(), &quot;\n&quot;;
+</span><span class="">  275: 
+</span><span class="">  276:     # All calling forms are accepted:
+</span><span class="">  277:     $geocoder-&gt;geocode(&#39;203 E Chatsworth Rd, Reisterstown, MD, US&#39;);
+</span><span class="">  278:     $geocoder-&gt;geocode({ location =&gt; &#39;203 E Chatsworth Rd, Reisterstown, MD, US&#39; });
+</span><span class="">  279: 
+</span><span class="">  280: =head3 API SPECIFICATION
+</span><span class="">  281: 
+</span><span class="">  282: =head4 input
+</span><span class="">  283: 
+</span><span class="">  284:     # Input schema (Params::Validate::Strict)
+</span><span class="">  285:     location =&gt; { type =&gt; &#39;scalar&#39; }  # address string; must contain at least two commas
+</span><span class="">  286: 
+</span><span class="">  287: The domain of C&lt;location&gt;:
+</span><span class="">  288: 
+</span><span class="">  289: =over 4
+</span><span class="">  290: 
+</span><span class="">  291: =item * A whole row of the data matches in any case, and C&lt;USA&gt; is the same as
+</span><span class="">  292: C&lt;US&gt;.
+</span><span class="">  293: 
+</span><span class="">  294: =item * Fewer than two commas, or two commas with nothing between them
+</span><span class="">  295: (C&lt;&#39;Road,,GB&#39;&gt;), finds nothing and searches nothing.  Two commas with one
+</span><span class="">  296: character between them (C&lt;&#39;Road, ,GB&#39;&gt;) is enough to go on to the search.
+</span><span class="">  297: 
+</span><span class="">  298: =item * Any characters are accepted, and an address that isn&#39;t found is remembered
+</span><span class="">  299: as a miss.  Undecoded bytes are a different key from the characters they encode.
+</span><span class="">  300: 
+</span><span class="">  301: =item * C&lt;undef&gt;, C&lt;&#39;&#39;&gt; and C&lt;&#39;0&#39;&gt;, an empty hashref or no arguments croak
+</span><span class="">  302: C&lt;Usage: geocode(location =E&lt;gt&gt; $location)&gt;.  A reference other than a hashref, or an
+</span><span class="">  303: odd list longer than one, croaks C&lt;Usage: ...::geocode(...)&gt;.
+</span><span class="">  304: 
+</span><span class="">  305: =back
+</span><span class="">  306: 
+</span><span class="">  307: =head4 output
+</span><span class="">  308: 
+</span><span class="">  309:     # Output schema (Return::Set)
+</span><span class="">  310:     { type =&gt; &#39;object&#39;, isa =&gt; &#39;Geo::Location::Point&#39;, optional =&gt; 1 }
+</span><span class="">  311: 
+</span><span class="">  312: =head3 PROVENANCE
+</span><span class="">  313: 
+</span><span class="">  314: Every result carries C&lt;geocoder&gt;, C&lt;database&gt;, C&lt;confidence&gt; and C&lt;accuracy&gt;
+</span><span class="">  315: (section 2.1 of F&lt;BI-Phase6-Dependency-Specs.md&gt;).  This backend reports
+</span><span class="">  316: C&lt;database&gt; as C&lt;Geo::Coder::Free::Local&gt;, and C&lt;accuracy&gt; is what the matched
+</span><span class="">  317: columns justify: a house number makes it an C&lt;address&gt;, a road a C&lt;street&gt;, a
+</span><span class="">  318: name or city a C&lt;locality&gt;, a state a C&lt;region&gt; and a country a C&lt;country&gt;.  A
+</span><span class="">  319: lookup answered from the index, which matches a whole row, is an exact match
+</span><span class="">  320: (C&lt;confidence&gt; of 1.0) whose accuracy comes from the row&#39;s own fields - so a
+</span><span class="">  321: derived geographic centre, which carries a city, state and country and nothing
+</span><span class="">  322: narrower, is a C&lt;locality&gt;.
+</span><span class="">  323: 
+</span><span class="">  324: =head3 MESSAGES
+</span><span class="">  325: 
+</span><span class="">  326:     Usage: ...::geocode(...)   No location argument given.
+</span><span class="">  327: 
+</span><span class="">  328: =head3 FORMAL SPECIFICATION
+</span><span class="">  329: 
+</span><span class="">  330:     Geocode : STRING &acirc;&#134;&#146; Point?
+</span><span class="">  331:     &acirc;&#136;&#128; addr : STRING &acirc;&#128;&cent;
+</span><span class="">  332:       let norm == lc(replace_usa(addr)) &acirc;&#128;&cent;
+</span><span class="">  333:       (norm &acirc;&#136;&#136; cache &acirc;&#159;&sup1; result = cache[norm]) &acirc;&#136;&sect;
+</span><span class="">  334:       (norm &acirc;&#136;&#136; index &acirc;&#159;&sup1; result = index[norm]) &acirc;&#136;&sect;
+</span><span class="">  335:       (&Acirc;&not; result &acirc;&#159;&sup1; result = parse_and_search(addr))
+</span><span class="">  336: 
+</span><span class="">  337: =head3 PSEUDOCODE
+</span><span class="">  338: 
+</span><span class="">  339:     normalise @_ into %params
+</span><span class="">  340:     reject if location does not contain two or more commas (not a full address)
+</span><span class="">  341:     check cache; return hit
+</span><span class="">  342:     check hash index; return hit and cache it
+</span><span class="">  343:     # index key includes the &#39;name&#39; field; supply the venue/place name as the
+</span><span class="">  344:     # leading address component to guarantee an index hit
+</span><span class="">  345:     attempt country-specific parser (US, GB; skip CA/AU pending implementation)
+</span><span class="">  346:     attempt Geo::StreetAddress::US for &quot;..., USA&quot; addresses
+</span><span class="">  347:     attempt Geo::Address::Parser
+</span><span class="">  348:     attempt Geo::libpostal (large memory footprint; loaded lazily)
+</span><span class="">  349:     attempt 4-part regex decomposition (name/road/city/state/country)
+</span><span class="">  350:     attempt %alternatives mapping
+</span><span class="">  351:     return undef
+</span><span class="">  352: 
+</span><span class="">  353: =cut
+</span><span class="">  354: 
+</span><span class="">  355: sub geocode {
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">356 → 362 → 375</span></span>  356: 	my $self = shift;
+</span><span class="">  357: 
+</span><span class="">  358: 	# Loading an optional parser, or finding it missing, is no business of the caller&#39;s $@
+</span><span class="">  359: 	local $@;
+</span><span class="">  360: 
+</span><span class="">  361: 	# Handle being called as a function rather than a method
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  362: 	if (!ref($self)) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  363: 		if (scalar @_) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="survived-2 tooltip" data-tooltip="Return value mutation survived. Add tests asserting exact return values. Boolean logic mutation survived. Add tests covering both true and false paths.">  364: 			return __PACKAGE__-&gt;new()-&gt;geocode(@_);
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
+					<ul>
+				<li><b>BOOL_NEGATE_364_4: Negate boolean return expression</b><br>MEDIUM: Add tests asserting both true and false outcomes
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boolean branch test suggestion
+ok( !func(INPUT), &#39;Verify boolean branch behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>RETURN_UNDEF_364_4: Replace return expression with undef</b><br>LOW: Mutation survived, but impact may be minor
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Return value assertion
+is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class="">  365: 		} elsif (!defined($self)) {
+</span><span class="">  366: 			Carp::croak(&#39;Usage: &#39;, __PACKAGE__, &#39;::geocode(location =&gt; $location)&#39;);
+</span><span class="">  367: 		} elsif ($self eq __PACKAGE__) {
+</span><span class="">  368: 			Carp::croak(&quot;Usage: $self&quot;, &#39;::geocode(location =&gt; $location)&#39;);
+</span><span class="">  369: 		}
+</span><span class="survived-2 tooltip" data-tooltip="Return value mutation survived. Add tests asserting exact return values. Boolean logic mutation survived. Add tests covering both true and false paths.">  370: 		return __PACKAGE__-&gt;new()-&gt;geocode($self);
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
+					<ul>
+				<li><b>BOOL_NEGATE_370_3: Negate boolean return expression</b><br>MEDIUM: Add tests asserting both true and false outcomes
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boolean branch test suggestion
+ok( !func(INPUT), &#39;Verify boolean branch behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>RETURN_UNDEF_370_3: Replace return expression with undef</b><br>LOW: Mutation survived, but impact may be minor
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Return value assertion
+is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class="">  371: 	} elsif (ref($self) eq &#39;HASH&#39;) {
+</span><span class="survived-2 tooltip" data-tooltip="Return value mutation survived. Add tests asserting exact return values. Boolean logic mutation survived. Add tests covering both true and false paths.">  372: 		return __PACKAGE__-&gt;new()-&gt;geocode($self);
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
+					<ul>
+				<li><b>BOOL_NEGATE_372_3: Negate boolean return expression</b><br>MEDIUM: Add tests asserting both true and false outcomes
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boolean branch test suggestion
+ok( !func(INPUT), &#39;Verify boolean branch behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>RETURN_UNDEF_372_3: Replace return expression with undef</b><br>LOW: Mutation survived, but impact may be minor
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Return value assertion
+is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class="">  373: 	}
+</span><span class="">  374: 
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">375 → 400 → 416</span></span>  375: 	my %params = _normalize_args(
+</span><span class="">  376: 		&#39;Usage: &#39; . __PACKAGE__ . &#39;::geocode(location =&gt; $location)&#39;,
+</span><span class="">  377: 		&#39;location&#39;, @_
+</span><span class="">  378: 	);
+</span><span class="">  379: 
+</span><span class="">  380: 	my $location = $params{&#39;location&#39;}
+</span><span class="">  381: 		or Carp::croak(&#39;Usage: geocode(location =&gt; $location)&#39;);
+</span><span class="">  382: 
+</span><span class="">  383: 	# Normalise the lookup key - &quot;USA&quot; is treated the same as &quot;US&quot;
+</span><span class="">  384: 	my $lc = lc($location);
+</span><span class="">  385: 	$lc =~ s/,\s*usa$/, us/i;
+</span><span class="">  386: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  387: 	return $self-&gt;{&#39;cache&#39;}{$lc}  if exists $self-&gt;{&#39;cache&#39;}{$lc};
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  388: 	return $self-&gt;_cache_and_return($lc, $self-&gt;_result_for($self-&gt;{&#39;index&#39;}{$lc}))
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  389: 		if exists $self-&gt;{&#39;index&#39;}{$lc};
+</span><span class="">  390: 
+</span><span class="">  391: 	# A miss found by an earlier instance, or an earlier call through this
+</span><span class="">  392: 	# one, means the same search would find nothing again: the data does not
+</span><span class="">  393: 	# change while the process runs.  clear_miss_cache() is for when it has.
+</span><span class="">  394: 	return if $self-&gt;_missed($lc);
+</span><span class="">  395: 
+</span><span class="">  396: 	# This backend only handles full addresses (at least &quot;road, city, country&quot;)
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  397: 	return $self-&gt;_remember_miss($lc) if $location !~ /,.+,/;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  398: 
+</span><span class="">  399: 	my $ap;
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  400: 	if ($location =~ /USA?$/ || $location =~ /United States$/) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_400_2: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  401: 		$ap = $self-&gt;{&#39;ap&#39;}{&#39;us&#39;} //= Lingua::EN::AddressParse-&gt;new(
+</span><span class="">  402: 			country =&gt; &#39;US&#39;, auto_clean =&gt; 1, force_case =&gt; 1, force_post_code =&gt; 0
+</span><span class="">  403: 		);
+</span><span class="">  404: 	} elsif ($location =~ /(England|Scotland|Wales|Northern Ireland|UK|GB)$/i) {
+</span><span class="">  405: 		$ap = $self-&gt;{&#39;ap&#39;}{&#39;gb&#39;} //= Lingua::EN::AddressParse-&gt;new(
+</span><span class="">  406: 			country =&gt; &#39;GB&#39;, auto_clean =&gt; 1, force_case =&gt; 1, force_post_code =&gt; 0
+</span><span class="">  407: 		);
+</span><span class="">  408: 	} elsif ($location =~ /Canada$/) {
+</span><span class="">  409: 		# TODO: Canadian address parsing not yet implemented
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  410: 		return $self-&gt;_remember_miss($lc);
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  411: 	} elsif ($location =~ /Australia$/) {
+</span><span class="">  412: 		# TODO: Australian address parsing not yet implemented
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  413: 		return $self-&gt;_remember_miss($lc);
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  414: 	}
+</span><span class="">  415: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">416 → 416 → 481</span></span>  416: 	if ($ap) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  417: 		my $l = $location;
+</span><span class="">  418: 		# Anchored, or a failed match is tried again from every position
+</span><span class="">  419: 		$l =~ s/^(.+), (England|UK)\Z/$1, GB/mi;
+</span><span class="">  420: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  421: 		if ($ap-&gt;parse($l) == 0) {
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  422: 			my %c = $ap-&gt;components();
+</span><span class="">  423: 			my %addr = (location =&gt; $l);
+</span><span class="">  424: 
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  425: 			if (my $street = $c{&#39;street_name&#39;}) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_425_4: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  426: 				if (my $type = $c{&#39;street_type&#39;}) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_426_5: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  427: 					my $abbrev = _abbreviate($type);
+</span><span class="">  428: 					$street .= &#39; &#39; . ($abbrev || $type);
+</span><span class="">  429: 					$street .= &#39; &#39; . $c{&#39;street_direction_suffix&#39;}
+</span><span class="">  430: 						if $c{&#39;street_direction_suffix&#39;};
+</span><span class="">  431: 					$street =~ s/^0+//;
+</span><span class="">  432: 					$addr{&#39;road&#39;} = $street;
+</span><span class="">  433: 				}
+</span><span class="">  434: 			}
+</span><span class="">  435: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  436: 			if (length($c{&#39;subcountry&#39;}) == 2) {
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  437: 				$addr{&#39;state&#39;} = $c{&#39;subcountry&#39;};
+</span><span class="">  438: 			} else {
+</span><span class="">  439: 				my $country_raw = $c{&#39;country&#39;} // &#39;&#39;;
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  440: 				if ($country_raw =~ /Canada/i) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  441: 					$addr{&#39;country&#39;} = &#39;CA&#39;;
+</span><span class="">  442: 					$addr{&#39;state&#39;}   = _to_two_letter_state(&#39;Canada&#39;, $c{&#39;subcountry&#39;});
+</span><span class="">  443: 				} elsif ($country_raw =~ /^(United States|USA|US)$/i) {
+</span><span class="">  444: 					$addr{&#39;country&#39;} = &#39;US&#39;;
+</span><span class="">  445: 					$addr{&#39;state&#39;}   = _to_two_letter_state(&#39;US&#39;, $c{&#39;subcountry&#39;});
+</span><span class="">  446: 				} elsif ($country_raw) {
+</span><span class="">  447: 					$addr{&#39;country&#39;} = $country_raw;
+</span><span class="">  448: 					$addr{&#39;state&#39;}   = $c{&#39;subcountry&#39;} if $c{&#39;subcountry&#39;};
+</span><span class="">  449: 				}
+</span><span class="">  450: 			}
+</span><span class="">  451: 			$addr{&#39;number&#39;} = $c{&#39;property_identifier&#39;};
+</span><span class="">  452: 			$addr{&#39;city&#39;}   = $c{&#39;suburb&#39;};
+</span><span class="">  453: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  454: 			if (my $rc = $self-&gt;_search(\%addr, qw(number road city state country))) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="survived-2 tooltip" data-tooltip="Boolean logic mutation survived. Add tests covering both true and false paths. Return value mutation survived. Add tests asserting exact return values.">  455: 				return $self-&gt;_cache_and_return($lc, $rc);
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
+					<ul>
+				<li><b>BOOL_NEGATE_455_5: Negate boolean return expression</b><br>MEDIUM: Add tests asserting both true and false outcomes
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boolean branch test suggestion
+ok( !func(INPUT), &#39;Verify boolean branch behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>RETURN_UNDEF_455_5: Replace return expression with undef</b><br>LOW: Mutation survived, but impact may be minor
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Return value assertion
+is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class="">  456: 			}
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  457: 			if ($addr{&#39;number&#39;}) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_457_4: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  458: 				if (my $rc = $self-&gt;_search(\%addr, qw(road city state country))) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="survived-2 tooltip" data-tooltip="Return value mutation survived. Add tests asserting exact return values. Boolean logic mutation survived. Add tests covering both true and false paths.">  459: 					return $self-&gt;_cache_and_return($lc, $rc);
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
+					<ul>
+				<li><b>BOOL_NEGATE_459_6: Negate boolean return expression</b><br>MEDIUM: Add tests asserting both true and false outcomes
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boolean branch test suggestion
+ok( !func(INPUT), &#39;Verify boolean branch behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>RETURN_UNDEF_459_6: Replace return expression with undef</b><br>LOW: Mutation survived, but impact may be minor
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Return value assertion
+is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class="">  460: 				}
+</span><span class="">  461: 			}
+</span><span class="">  462: 
+</span><span class="">  463: 			# Abort early if no data at all matches this state/country -
+</span><span class="">  464: 			# saves traversing the full dataset for every remaining strategy.
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  465: 			if (!defined($addr{&#39;country&#39;})) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  466: 				# No country that this can search on, so nothing to find
+</span><span class="survived-2 tooltip" data-tooltip="Boolean logic mutation survived. Add tests covering both true and false paths. Return value mutation survived. Add tests asserting exact return values.">  467: 				return $self-&gt;_remember_miss($lc) if $l !~ /(United States|USA|US)$/i;
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
+					<ul>
+				<li><b>BOOL_NEGATE_467_5: Negate boolean return expression</b><br>MEDIUM: Add tests asserting both true and false outcomes
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boolean branch test suggestion
+ok( !func(INPUT), &#39;Verify boolean branch behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>RETURN_UNDEF_467_5: Replace return expression with undef</b><br>LOW: Mutation survived, but impact may be minor
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Return value assertion
+is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class="">  468: 				$addr{&#39;country&#39;} = &#39;US&#39;;
+</span><span class="">  469: 			}
+</span><span class="">  470: 			# O(1) region check via index built in new() - replaces the former
+</span><span class="">  471: 			# O(n) grep across all rows.
+</span><span class="">  472: 			# Major: region_index maps every (state|country) pair in the dataset.
+</span><span class="">  473: 			# Minor: if target pair is absent, no _search call can match.
+</span><span class="">  474: 			# Conclusion: early return is equivalent and faster.
+</span><span class="">  475: 			my $rk = uc($addr{&#39;state&#39;} // &#39;&#39;) . &#39;|&#39; . uc($addr{&#39;country&#39;} // &#39;&#39;);
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  476: 			return $self-&gt;_remember_miss($lc) unless $self-&gt;{&#39;region_index&#39;}{$rk};
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  477: 		}
+</span><span class="">  478: 	}
+</span><span class="">  479: 
+</span><span class="">  480: 	# The lookbehind means a run of separators is only scanned from its start
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">481 → 481 → 566</span></span>  481: 	if ($location =~ /^(.+?)(?&lt;![,\s])[,\s]+(United States|USA|US)$/i) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  482: 		my $l = $1;
+</span><span class="">  483: 		$l =~ tr/,/ /;
+</span><span class="">  484: 		$l =~ s/\s{2,}/ /g;
+</span><span class="">  485: 
+</span><span class="">  486: 		# Geo::StreetAddress::US is buggy (RT#122617) - skip county-style addresses
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  487: 		if ($location !~ /\sCounty,/i) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  488: 			my $href = Geo::StreetAddress::US-&gt;parse_location($l)
+</span><span class="">  489: 			        // Geo::StreetAddress::US-&gt;parse_address($l);
+</span><span class="">  490: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  491: 			if ($href) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  492: 				if (my $state = $href-&gt;{&#39;state&#39;}) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="survived-3 tooltip" data-tooltip="Boundary mutation survived. Add tests around edge values (e.g. min, max, off-by-one).">  493: 					$state = _to_two_letter_state(&#39;US&#39;, $state) if length($state) &gt; 2;
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 3, Killed: 0, Survived: 3)</summary>
+					<ul>
+				<li><b>NUM_BOUNDARY_493_68_&lt;: Numeric boundary flip &gt; to &lt;</b><br>HIGH: Likely missing edge-case test (boundary value)
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boundary test suggestion
+is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>NUM_BOUNDARY_493_68_&gt;=: Numeric boundary flip &gt; to &gt;=</b><br>HIGH: Likely missing edge-case test (boundary value)
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boundary test suggestion
+is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>NUM_BOUNDARY_493_68_&lt;=: Numeric boundary flip &gt; to &lt;=</b><br>HIGH: Likely missing edge-case test (boundary value)
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boundary test suggestion
+is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class="">  494: 					my $city   = uc($href-&gt;{&#39;city&#39;} // &#39;&#39;);
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  495: 					if (my $street = $href-&gt;{&#39;street&#39;}) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  496: 						if ($href-&gt;{&#39;type&#39;}) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  497: 							$street .= &#39; &#39; . _abbreviate($href-&gt;{&#39;type&#39;});
+</span><span class="">  498: 						}
+</span><span class="">  499: 						$street .= &#39; &#39; . $href-&gt;{&#39;suffix&#39;}  if $href-&gt;{&#39;suffix&#39;};
+</span><span class="">  500: 						$street  = $href-&gt;{&#39;prefix&#39;} . &quot; $street&quot; if $href-&gt;{&#39;prefix&#39;};
+</span><span class="">  501: 						my %addr = (
+</span><span class="">  502: 							number  =&gt; $href-&gt;{&#39;number&#39;},
+</span><span class="">  503: 							road    =&gt; $street,
+</span><span class="">  504: 							city    =&gt; $city,
+</span><span class="">  505: 							state   =&gt; $state,
+</span><span class="">  506: 							country =&gt; &#39;US&#39;,
+</span><span class="">  507: 						);
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  508: 						if ($href-&gt;{&#39;number&#39;}) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_508_7: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  509: 							if (my $rc = $self-&gt;_search(\%addr, qw(number road city state country))) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_509_8: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  510: 								$rc-&gt;{&#39;country&#39;} = &#39;US&#39;;
+</span><span class="survived-2 tooltip" data-tooltip="Boolean logic mutation survived. Add tests covering both true and false paths. Return value mutation survived. Add tests asserting exact return values.">  511: 								return $self-&gt;_cache_and_return($lc, $rc);
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
+					<ul>
+				<li><b>BOOL_NEGATE_511_9: Negate boolean return expression</b><br>MEDIUM: Add tests asserting both true and false outcomes
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boolean branch test suggestion
+ok( !func(INPUT), &#39;Verify boolean branch behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>RETURN_UNDEF_511_9: Replace return expression with undef</b><br>LOW: Mutation survived, but impact may be minor
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Return value assertion
+is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class="">  512: 							}
+</span><span class="">  513: 						}
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  514: 						if (my $rc = $self-&gt;_search(\%addr, qw(road city state country))) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  515: 							$rc-&gt;{&#39;country&#39;} = &#39;US&#39;;
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  516: 							return $self-&gt;_cache_and_return($lc, $rc);
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  517: 						}
+</span><span class="">  518: 						# G:S:US puts building name into street when number is absent
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  519: 						if ($street &amp;&amp; !$href-&gt;{&#39;number&#39;}) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_519_7: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  520: 							$addr{&#39;name&#39;} = delete $addr{&#39;road&#39;};
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  521: 							if (my $rc = $self-&gt;_search(\%addr, qw(name city state country))) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  522: 								$rc-&gt;{&#39;country&#39;} = &#39;US&#39;;
+</span><span class="survived-2 tooltip" data-tooltip="Return value mutation survived. Add tests asserting exact return values. Boolean logic mutation survived. Add tests covering both true and false paths.">  523: 								return $self-&gt;_cache_and_return($lc, $rc);
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
+					<ul>
+				<li><b>BOOL_NEGATE_523_9: Negate boolean return expression</b><br>MEDIUM: Add tests asserting both true and false outcomes
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boolean branch test suggestion
+ok( !func(INPUT), &#39;Verify boolean branch behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>RETURN_UNDEF_523_9: Replace return expression with undef</b><br>LOW: Mutation survived, but impact may be minor
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Return value assertion
+is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class="">  524: 							}
+</span><span class="">  525: 						}
+</span><span class="">  526: 					}
+</span><span class="">  527: 				}
+</span><span class="">  528: 			}
+</span><span class="">  529: 		}
+</span><span class="">  530: 
+</span><span class="">  531: 		# Fallback: try &quot;name, street, town, state, US&quot; split
+</span><span class="">  532: 		my @parts = split(/,\s*/, $location);
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  533: 		if (scalar(@parts) == 5) {
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  534: 			my $state = _to_two_letter_state(&#39;US&#39;, $parts[3]);
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  535: 			if (length($state) == 2) {
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  536: 				my %addr = (city =&gt; $parts[2], state =&gt; $state, country =&gt; &#39;US&#39;);
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  537: 				if ($parts[0] !~ /^\d/) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  538: 					$addr{&#39;name&#39;} = $parts[0];
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  539: 					if ($parts[1] =~ /^(\d+)\s+(.+)/) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  540: 						$addr{&#39;number&#39;} = $1;
+</span><span class="">  541: 						$addr{&#39;road&#39;}   = _normalize($2);
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  542: 						if (my $rc = $self-&gt;_search(\%addr, qw(name number road city state country))) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  543: 							$rc-&gt;{&#39;country&#39;} = &#39;US&#39;;
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  544: 							return $self-&gt;_cache_and_return($lc, $rc);
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  545: 						}
+</span><span class="">  546: 					} else {
+</span><span class="">  547: 						$addr{&#39;road&#39;} = _normalize($parts[1]);
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  548: 						if (my $rc = $self-&gt;_search(\%addr, qw(name road city state country))) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_548_7: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  549: 							$rc-&gt;{&#39;country&#39;} = &#39;US&#39;;
+</span><span class="survived-2 tooltip" data-tooltip="Return value mutation survived. Add tests asserting exact return values. Boolean logic mutation survived. Add tests covering both true and false paths.">  550: 							return $self-&gt;_cache_and_return($lc, $rc);
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
+					<ul>
+				<li><b>BOOL_NEGATE_550_8: Negate boolean return expression</b><br>MEDIUM: Add tests asserting both true and false outcomes
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boolean branch test suggestion
+ok( !func(INPUT), &#39;Verify boolean branch behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>RETURN_UNDEF_550_8: Replace return expression with undef</b><br>LOW: Mutation survived, but impact may be minor
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Return value assertion
+is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class="">  551: 						}
+</span><span class="">  552: 					}
+</span><span class="">  553: 				} else {
+</span><span class="">  554: 					$addr{&#39;number&#39;} = $parts[0];
+</span><span class="">  555: 					$addr{&#39;road&#39;}   = _normalize($parts[1]);
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  556: 					if (my $rc = $self-&gt;_search(\%addr, qw(number road city state country))) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_556_6: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  557: 						$rc-&gt;{&#39;country&#39;} = &#39;US&#39;;
+</span><span class="survived-2 tooltip" data-tooltip="Boolean logic mutation survived. Add tests covering both true and false paths. Return value mutation survived. Add tests asserting exact return values.">  558: 						return $self-&gt;_cache_and_return($lc, $rc);
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
+					<ul>
+				<li><b>BOOL_NEGATE_558_7: Negate boolean return expression</b><br>MEDIUM: Add tests asserting both true and false outcomes
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boolean branch test suggestion
+ok( !func(INPUT), &#39;Verify boolean branch behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>RETURN_UNDEF_558_7: Replace return expression with undef</b><br>LOW: Mutation survived, but impact may be minor
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Return value assertion
+is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class="">  559: 					}
+</span><span class="">  560: 				}
+</span><span class="">  561: 			}
+</span><span class="">  562: 		}
+</span><span class="">  563: 	}
+</span><span class="">  564: 
+</span><span class="">  565: 	# Simple &quot;Town, County, England&quot; - no further sub-parsers will help
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">566 → 566 → 571</span></span>  566: 	if (($location =~ /[^,]+,[^,]+,.*England$/) &amp;&amp; ($location !~ /[^,]+,[^,]+,[^,]+,.*England$/)) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  567: 		return $self-&gt;_remember_miss($lc);
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  568: 	}
+</span><span class="">  569: 
+</span><span class="">  570: 	# Geo::Address::Parser - optional; load lazily, skip if not installed
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch."><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">571 → 571 → 574</span></span>  571: 	unless (Geo::Address::Parser-&gt;can(&#39;parse&#39;)) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_571_2: Invert condition unless to if</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  572: 		eval { require Geo::Address::Parser; Geo::Address::Parser-&gt;import() };
+</span><span class="">  573: 	}
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">574 → 574 → 588</span></span>  574: 	if (Geo::Address::Parser-&gt;can(&#39;parse&#39;)) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  575: 		my $addr_parser = Geo::Address::Parser-&gt;new(country =&gt; &#39;UK&#39;);
+</span><span class="">  576: 		# It throws on text it can&#39;t make a field of, which isn&#39;t an error here
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  577: 		if (my $fields = do { local $@; eval { $addr_parser-&gt;parse($location) } }) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_577_3: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  578: 			# Remove undef fields so _search only matches defined columns
+</span><span class="">  579: 			delete $fields-&gt;{$_} for grep { !defined $fields-&gt;{$_} } keys %{$fields};
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  580: 			if (my $rc = $self-&gt;_search($fields, keys %{$fields})) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_580_4: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  581: 				$rc-&gt;{&#39;country&#39;} = &#39;UK&#39;;
+</span><span class="survived-2 tooltip" data-tooltip="Return value mutation survived. Add tests asserting exact return values. Boolean logic mutation survived. Add tests covering both true and false paths.">  582: 				return $self-&gt;_cache_and_return($lc, $rc);
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
+					<ul>
+				<li><b>BOOL_NEGATE_582_5: Negate boolean return expression</b><br>MEDIUM: Add tests asserting both true and false outcomes
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boolean branch test suggestion
+ok( !func(INPUT), &#39;Verify boolean branch behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>RETURN_UNDEF_582_5: Replace return expression with undef</b><br>LOW: Mutation survived, but impact may be minor
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Return value assertion
+is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class="">  583: 			}
+</span><span class="">  584: 		}
+</span><span class="">  585: 	}
+</span><span class="">  586: 
+</span><span class="">  587: 	# Geo::libpostal - accurate but uses enormous RAM; initialise at most once
+</span><span class="survived-2 tooltip" data-tooltip="Boundary mutation survived. Add tests around edge values (e.g. min, max, off-by-one). Mutation survived. Add targeted tests to validate this branch."><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">588 → 588 → 597</span></span>  588: 	if ($libpostal_is_installed == LIBPOSTAL_UNKNOWN) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
+					<ul>
+				<li><b>NUM_BOUNDARY_588_30_!=: Numeric boundary flip == to !=</b><br>HIGH: Likely missing edge-case test (boundary value)
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boundary test suggestion
+is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>COND_INV_588_2: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  589: 		if (eval { require Geo::libpostal; 1 }) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  590: 			Geo::libpostal-&gt;import();
+</span><span class="">  591: 			$libpostal_is_installed = LIBPOSTAL_INSTALLED;
+</span><span class="">  592: 		} else {
+</span><span class="">  593: 			$libpostal_is_installed = LIBPOSTAL_NOT_INSTALLED;
+</span><span class="">  594: 		}
+</span><span class="">  595: 	}
+</span><span class="">  596: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">597 → 597 → 646</span></span>  597: 	if ($libpostal_is_installed == LIBPOSTAL_INSTALLED) {
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  598: 		my %addr = Geo::libpostal::parse_address($location);
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  599: 		if (%addr) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_599_3: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  600: 			# Normalise field names to match our data schema
+</span><span class="">  601: 			$addr{&#39;number&#39;} = delete $addr{&#39;house_number&#39;} if $addr{&#39;house_number&#39;} &amp;&amp; !$addr{&#39;number&#39;};
+</span><span class="">  602: 			$addr{&#39;name&#39;}   = delete $addr{&#39;house&#39;}        if $addr{&#39;house&#39;}        &amp;&amp; !$addr{&#39;name&#39;};
+</span><span class="">  603: 			$addr{&#39;location&#39;} = $location;
+</span><span class="">  604: 
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  605: 			if (my $street = $addr{&#39;road&#39;}) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_605_4: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  606: 				$addr{&#39;road&#39;} = _normalize($street);
+</span><span class="">  607: 			}
+</span><span class="">  608: 
+</span><span class="">  609: 			# libpostal returns &quot;england&quot; as a state - map to country code
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  610: 			if (defined($addr{&#39;state&#39;}) &amp;&amp; !defined($addr{&#39;country&#39;})
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_610_4: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  611: 			    &amp;&amp; $addr{&#39;state&#39;} eq &#39;england&#39;) {
+</span><span class="">  612: 				delete $addr{&#39;state&#39;};
+</span><span class="">  613: 				$addr{&#39;country&#39;} = &#39;GB&#39;;
+</span><span class="">  614: 			}
+</span><span class="">  615: 
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  616: 			if ($addr{&#39;country&#39;} &amp;&amp; ($addr{&#39;state&#39;} || $addr{&#39;state_district&#39;})) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_616_4: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  617: 				if ($addr{&#39;country&#39;} =~ /Canada/i) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_617_5: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  618: 					$addr{&#39;country&#39;} = &#39;Canada&#39;;
+</span><span class="">  619: 					$addr{&#39;state&#39;}   = _to_two_letter_state(&#39;Canada&#39;, $addr{&#39;state&#39;})
+</span><span class="survived-3 tooltip" data-tooltip="Boundary mutation survived. Add tests around edge values (e.g. min, max, off-by-one).">  620: 						if $addr{&#39;state&#39;} &amp;&amp; length($addr{&#39;state&#39;}) &gt; 2;
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 3, Killed: 0, Survived: 3)</summary>
+					<ul>
+				<li><b>NUM_BOUNDARY_620_51_&lt;: Numeric boundary flip &gt; to &lt;</b><br>HIGH: Likely missing edge-case test (boundary value)
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boundary test suggestion
+is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>NUM_BOUNDARY_620_51_&gt;=: Numeric boundary flip &gt; to &gt;=</b><br>HIGH: Likely missing edge-case test (boundary value)
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boundary test suggestion
+is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>NUM_BOUNDARY_620_51_&lt;=: Numeric boundary flip &gt; to &lt;=</b><br>HIGH: Likely missing edge-case test (boundary value)
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boundary test suggestion
+is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class="">  621: 				} elsif ($addr{&#39;country&#39;} =~ /^(United States|USA|US)$/i) {
+</span><span class="">  622: 					$addr{&#39;country&#39;} = &#39;US&#39;;
+</span><span class="">  623: 					$addr{&#39;state&#39;}   = _to_two_letter_state(&#39;US&#39;, $addr{&#39;state&#39;})
+</span><span class="survived-3 tooltip" data-tooltip="Boundary mutation survived. Add tests around edge values (e.g. min, max, off-by-one).">  624: 						if $addr{&#39;state&#39;} &amp;&amp; length($addr{&#39;state&#39;}) &gt; 2;
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 3, Killed: 0, Survived: 3)</summary>
+					<ul>
+				<li><b>NUM_BOUNDARY_624_51_&lt;: Numeric boundary flip &gt; to &lt;</b><br>HIGH: Likely missing edge-case test (boundary value)
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boundary test suggestion
+is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>NUM_BOUNDARY_624_51_&gt;=: Numeric boundary flip &gt; to &gt;=</b><br>HIGH: Likely missing edge-case test (boundary value)
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boundary test suggestion
+is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>NUM_BOUNDARY_624_51_&lt;=: Numeric boundary flip &gt; to &lt;=</b><br>HIGH: Likely missing edge-case test (boundary value)
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boundary test suggestion
+is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class="">  625: 				}
+</span><span class="">  626: 
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  627: 				if ($addr{&#39;state_district&#39;}) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_627_5: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  628: 					$addr{&#39;state_district&#39;} =~ s/^(.+)\s+COUNTY\s*$/$1/i;
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  629: 					if (my $rc = $self-&gt;_search(\%addr, qw(number road city state_district state country))) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_629_6: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="survived-2 tooltip" data-tooltip="Boolean logic mutation survived. Add tests covering both true and false paths. Return value mutation survived. Add tests asserting exact return values.">  630: 						return $self-&gt;_cache_and_return($lc, $rc);
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
+					<ul>
+				<li><b>BOOL_NEGATE_630_7: Negate boolean return expression</b><br>MEDIUM: Add tests asserting both true and false outcomes
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boolean branch test suggestion
+ok( !func(INPUT), &#39;Verify boolean branch behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>RETURN_UNDEF_630_7: Replace return expression with undef</b><br>LOW: Mutation survived, but impact may be minor
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Return value assertion
+is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class="">  631: 					}
+</span><span class="">  632: 				}
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  633: 				if (my $rc = $self-&gt;_search(\%addr, qw(number road city state country))) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_633_5: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="survived-2 tooltip" data-tooltip="Return value mutation survived. Add tests asserting exact return values. Boolean logic mutation survived. Add tests covering both true and false paths.">  634: 					return $self-&gt;_cache_and_return($lc, $rc);
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
+					<ul>
+				<li><b>BOOL_NEGATE_634_6: Negate boolean return expression</b><br>MEDIUM: Add tests asserting both true and false outcomes
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boolean branch test suggestion
+ok( !func(INPUT), &#39;Verify boolean branch behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>RETURN_UNDEF_634_6: Replace return expression with undef</b><br>LOW: Mutation survived, but impact may be minor
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Return value assertion
+is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class="">  635: 				}
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  636: 				if ($addr{&#39;number&#39;}) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_636_5: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  637: 					if (my $rc = $self-&gt;_search(\%addr, qw(road city state country))) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_637_6: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="survived-2 tooltip" data-tooltip="Return value mutation survived. Add tests asserting exact return values. Boolean logic mutation survived. Add tests covering both true and false paths.">  638: 						return $self-&gt;_cache_and_return($lc, $rc);
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
+					<ul>
+				<li><b>BOOL_NEGATE_638_7: Negate boolean return expression</b><br>MEDIUM: Add tests asserting both true and false outcomes
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boolean branch test suggestion
+ok( !func(INPUT), &#39;Verify boolean branch behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>RETURN_UNDEF_638_7: Replace return expression with undef</b><br>LOW: Mutation survived, but impact may be minor
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Return value assertion
+is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class="">  639: 					}
+</span><span class="">  640: 				}
+</span><span class="">  641: 			}
+</span><span class="">  642: 		}
+</span><span class="">  643: 	}
+</span><span class="">  644: 
+</span><span class="">  645: 	# Last resort: decompose &quot;road, city, state, country&quot; with a regex
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">646 → 646 → 677</span></span>  646: 	if ($location =~ /^(.+?),\s*([\s\w]+),\s*([\s\w]+),\s*([\w\s]+)$/) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  647: 		my %addr = (
+</span><span class="">  648: 			road    =&gt; $1,
+</span><span class="">  649: 			city    =&gt; $2,
+</span><span class="">  650: 			state   =&gt; $3,
+</span><span class="">  651: 			country =&gt; $4,
+</span><span class="">  652: 		);
+</span><span class="">  653: 		$addr{&#39;state&#39;}   =~ s/\s+$//g;
+</span><span class="">  654: 		$addr{&#39;country&#39;} =~ s/\s+$//g;
+</span><span class="">  655: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  656: 		if ($addr{&#39;road&#39;} =~ /([\w\s]+),*\s+(.+)/) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  657: 			$addr{&#39;name&#39;} = $1;
+</span><span class="">  658: 			$addr{&#39;road&#39;} = $2;
+</span><span class="">  659: 		}
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  660: 		if ($addr{&#39;road&#39;} =~ /^(\d+)\s+(.+)/) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  661: 			$addr{&#39;number&#39;} = $1;
+</span><span class="">  662: 			$addr{&#39;road&#39;}   = $2;
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  663: 			if (my $rc = $self-&gt;_search(\%addr, qw(name number road city state country))) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="survived-2 tooltip" data-tooltip="Boolean logic mutation survived. Add tests covering both true and false paths. Return value mutation survived. Add tests asserting exact return values.">  664: 				return $self-&gt;_cache_and_return($lc, $rc);
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
+					<ul>
+				<li><b>BOOL_NEGATE_664_5: Negate boolean return expression</b><br>MEDIUM: Add tests asserting both true and false outcomes
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boolean branch test suggestion
+ok( !func(INPUT), &#39;Verify boolean branch behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>RETURN_UNDEF_664_5: Replace return expression with undef</b><br>LOW: Mutation survived, but impact may be minor
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Return value assertion
+is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class="">  665: 			}
+</span><span class="">  666: 		} elsif (my $rc = $self-&gt;_search(\%addr, qw(name road city state country))) {
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  667: 			return $self-&gt;_cache_and_return($lc, $rc);
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  668: 		}
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  669: 		if ($addr{&#39;name&#39;} &amp;&amp; !defined($addr{&#39;number&#39;})) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  670: 			if (my $rc = $self-&gt;_search(\%addr, qw(name road city state country))) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="survived-2 tooltip" data-tooltip="Return value mutation survived. Add tests asserting exact return values. Boolean logic mutation survived. Add tests covering both true and false paths.">  671: 				return $self-&gt;_cache_and_return($lc, $rc);
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
+					<ul>
+				<li><b>BOOL_NEGATE_671_5: Negate boolean return expression</b><br>MEDIUM: Add tests asserting both true and false outcomes
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boolean branch test suggestion
+ok( !func(INPUT), &#39;Verify boolean branch behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>RETURN_UNDEF_671_5: Replace return expression with undef</b><br>LOW: Mutation survived, but impact may be minor
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Return value assertion
+is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class="">  672: 			}
+</span><span class="">  673: 		}
+</span><span class="">  674: 	}
+</span><span class="">  675: 
+</span><span class="">  676: 	# Try the alternatives table - curated mappings for inconsistent names
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">677 → 678 → 694</span></span>  677: 	$location = uc($location);
+</span><span class="">  678: 	for my $left (keys %alternatives) {
+</span><span class="">  679: 		next unless $location =~ $left;
+</span><span class="">  680: 		(my $mapped = $location) =~ s/$left/$alternatives{$left}/;
+</span><span class="">  681: 		$params{&#39;location&#39;} = $mapped;
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  682: 		if (my $rc = $self-&gt;geocode(\%params)) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  683: 			return $self-&gt;_cache_and_return($lc, $rc);
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  684: 		}
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  685: 		if ($mapped =~ /(.+), (England|UK)$/i) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  686: 			$params{&#39;location&#39;} = &quot;$1, GB&quot;;
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  687: 			if (my $rc = $self-&gt;geocode(\%params)) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  688: 				return $self-&gt;_cache_and_return($lc, $rc);
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  689: 			}
+</span><span class="">  690: 		}
+</span><span class="">  691: 		$params{&#39;location&#39;} = $location;
+</span><span class="">  692: 	}
+</span><span class="">  693: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  694: 	return $self-&gt;_remember_miss($lc);
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  695: }
+</span><span class="">  696: 
+</span><span class="">  697: =head2 reverse_geocode
+</span><span class="">  698: 
+</span><span class="">  699: =head3 SYNOPSIS
+</span><span class="">  700: 
+</span><span class="">  701:     my $loc = $geocoder-&gt;reverse_geocode(latlng =&gt; &#39;51.3341,-1.4159&#39;);
+</span><span class="">  702:     # Returns the location string(s) for that lat/lon pair.
+</span><span class="">  703: 
+</span><span class="">  704: =head3 API SPECIFICATION
+</span><span class="">  705: 
+</span><span class="">  706: =head4 input
+</span><span class="">  707: 
+</span><span class="">  708:     # Input schema (Params::Validate::Strict) - latlng or lat+lon required
+</span><span class="">  709:     latlng =&gt; { type =&gt; &#39;scalar&#39;, optional =&gt; 1, matches =&gt; qr/\A-?[0-9]+\.?[0-9]*,-?[0-9]+\.?[0-9]*\z/ }  # &quot;$lat,$long&quot; comma-separated decimal degrees
+</span><span class="">  710:     lat    =&gt; { type =&gt; &#39;scalar&#39;, optional =&gt; 1, matches =&gt; qr/\A-?[0-9]+\.?[0-9]*\z/ }  # latitude  (alternative to latlng)
+</span><span class="">  711:     lon    =&gt; { type =&gt; &#39;scalar&#39;, optional =&gt; 1, matches =&gt; qr/\A-?[0-9]+\.?[0-9]*\z/ }  # longitude (alternative to latlng)
+</span><span class="">  712:     long   =&gt; { type =&gt; &#39;scalar&#39;, optional =&gt; 1, matches =&gt; qr/\A-?[0-9]+\.?[0-9]*\z/ }  # alias for lon
+</span><span class="">  713: 
+</span><span class="">  714: The domain of the coordinates:
+</span><span class="">  715: 
+</span><span class="">  716: =over 4
+</span><span class="">  717: 
+</span><span class="">  718: =item * Each is compared to the data at four significant figures, not four decimal
+</span><span class="">  719: places: C&lt;39.4749&gt; and C&lt;39.47&gt; both match a row at C&lt;39.46727&gt;, and C&lt;39.4751&gt;
+</span><span class="">  720: does not.
+</span><span class="">  721: 
+</span><span class="">  722: =item * No range check applies.  C&lt;&#39;0,0&#39;&gt; and C&lt;&#39;91,181&#39;&gt; find nothing and are
+</span><span class="">  723: not errors.  A third part is dropped.
+</span><span class="">  724: 
+</span><span class="">  725: =item * Each must be an optional minus, ASCII digits, then an optional point and more
+</span><span class="">  726: digits, as in L&lt;Geo::Coder::Free::MaxMind/reverse_geocode&gt;.  Anything else croaks
+</span><span class="">  727: C&lt;Invalid coordinate value for reverse_geocode&gt;.
+</span><span class="">  728: 
+</span><span class="">  729: =item * C&lt;latlng&gt; is used when it is true.  No arguments, C&lt;&#39;&#39;&gt; or C&lt;&#39;0&#39;&gt;, one part
+</span><span class="">  730: with no comma, or only one of C&lt;lat&gt; and C&lt;lon&gt;, croak C&lt;Usage:&gt;.  So do a reference
+</span><span class="">  731: other than a hashref and an odd list longer than one.
+</span><span class="">  732: 
+</span><span class="">  733: =item * Nothing found is C&lt;0&gt; in scalar context and an empty list in list context.
+</span><span class="">  734: 
+</span><span class="">  735: =back
+</span><span class="">  736: 
+</span><span class="">  737: =head4 output
+</span><span class="">  738: 
+</span><span class="">  739:     # Output schema (Return::Set)
+</span><span class="">  740:     # scalar context: { type =&gt; &#39;scalar&#39;,   optional =&gt; 1 }  # location string
+</span><span class="">  741:     # list context:   { type =&gt; &#39;arrayref&#39;, of =&gt; { type =&gt; &#39;scalar&#39; } }
+</span><span class="">  742: 
+</span><span class="">  743: =cut
+</span><span class="">  744: 
+</span><span class="">  745: sub reverse_geocode {
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">746 → 748 → 761</span></span>  746: 	my $self = shift;
+</span><span class="">  747: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  748: 	if (!ref($self)) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  749: 		if (scalar @_) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="survived-2 tooltip" data-tooltip="Return value mutation survived. Add tests asserting exact return values. Boolean logic mutation survived. Add tests covering both true and false paths.">  750: 			return __PACKAGE__-&gt;new()-&gt;reverse_geocode(@_);
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
+					<ul>
+				<li><b>BOOL_NEGATE_750_4: Negate boolean return expression</b><br>MEDIUM: Add tests asserting both true and false outcomes
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boolean branch test suggestion
+ok( !func(INPUT), &#39;Verify boolean branch behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>RETURN_UNDEF_750_4: Replace return expression with undef</b><br>LOW: Mutation survived, but impact may be minor
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Return value assertion
+is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class="">  751: 		} elsif (!defined($self)) {
+</span><span class="">  752: 			Carp::croak(&#39;Usage: &#39;, __PACKAGE__, &#39;::reverse_geocode(latlng =&gt; &quot;$lat,$long&quot;)&#39;);
+</span><span class="">  753: 		} elsif ($self eq __PACKAGE__) {
+</span><span class="">  754: 			Carp::croak(&quot;Usage: $self&quot;, &#39;::reverse_geocode(latlng =&gt; &quot;$lat,$long&quot;)&#39;);
+</span><span class="">  755: 		}
+</span><span class="survived-2 tooltip" data-tooltip="Boolean logic mutation survived. Add tests covering both true and false paths. Return value mutation survived. Add tests asserting exact return values.">  756: 		return __PACKAGE__-&gt;new()-&gt;reverse_geocode($self);
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
+					<ul>
+				<li><b>BOOL_NEGATE_756_3: Negate boolean return expression</b><br>MEDIUM: Add tests asserting both true and false outcomes
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boolean branch test suggestion
+ok( !func(INPUT), &#39;Verify boolean branch behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>RETURN_UNDEF_756_3: Replace return expression with undef</b><br>LOW: Mutation survived, but impact may be minor
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Return value assertion
+is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class="">  757: 	} elsif (ref($self) eq &#39;HASH&#39;) {
+</span><span class="survived-2 tooltip" data-tooltip="Return value mutation survived. Add tests asserting exact return values. Boolean logic mutation survived. Add tests covering both true and false paths.">  758: 		return __PACKAGE__-&gt;new()-&gt;reverse_geocode($self);
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
+					<ul>
+				<li><b>BOOL_NEGATE_758_3: Negate boolean return expression</b><br>MEDIUM: Add tests asserting both true and false outcomes
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boolean branch test suggestion
+ok( !func(INPUT), &#39;Verify boolean branch behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>RETURN_UNDEF_758_3: Replace return expression with undef</b><br>LOW: Mutation survived, but impact may be minor
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Return value assertion
+is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class="">  759: 	}
+</span><span class="">  760: 
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">761 → 767 → 774</span></span>  761: 	my %params = _normalize_args(
+</span><span class="">  762: 		&#39;Usage: &#39; . __PACKAGE__ . &#39;::reverse_geocode(latlng =&gt; &quot;$lat,$long&quot;)&#39;,
+</span><span class="">  763: 		&#39;latlng&#39;, @_
+</span><span class="">  764: 	);
+</span><span class="">  765: 
+</span><span class="">  766: 	my ($latitude, $longitude);
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  767: 	if (my $latlng = $params{&#39;latlng&#39;}) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  768: 		($latitude, $longitude) = split /,/, $latlng;
+</span><span class="">  769: 	} else {
+</span><span class="">  770: 		$latitude  = $params{&#39;lat&#39;};
+</span><span class="">  771: 		$longitude = $params{&#39;lon&#39;} // $params{&#39;long&#39;};
+</span><span class="">  772: 	}
+</span><span class="">  773: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">774 → 774 → 779</span></span>  774: 	if (!defined($latitude) || !defined($longitude)) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  775: 		Carp::croak(&#39;Usage: &#39;, __PACKAGE__, &#39;::reverse_geocode(latlng =&gt; &quot;$lat,$long&quot;)&#39;);
+</span><span class="">  776: 	}
+</span><span class="">  777: 
+</span><span class="">  778: 	# The same test MaxMind::reverse_geocode applies, so the backends agree
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">779 → 779 → 784</span></span>  779: 	for my $c ($latitude, $longitude) {
+</span><span class="">  780: 		Carp::croak(&#39;Invalid coordinate value for reverse_geocode&#39;)
+</span><span class="">  781: 			unless $c =~ /\A-?[0-9]+\.?[0-9]*\z/;
+</span><span class="">  782: 	}
+</span><span class="">  783: 
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">784 → 785 → 809</span></span>  784: 	my @rc;
+</span><span class="">  785: 	for my $row (@{$self-&gt;{&#39;data&#39;}}) {
+</span><span class="">  786: 		next unless defined($row-&gt;{&#39;latitude&#39;}) &amp;&amp; defined($row-&gt;{&#39;longitude&#39;});
+</span><span class="">  787: 		next unless _equal($row-&gt;{&#39;latitude&#39;}, $latitude, 4)
+</span><span class="">  788: 		         &amp;&amp; _equal($row-&gt;{&#39;longitude&#39;}, $longitude, 4);
+</span><span class="">  789: 
+</span><span class="">  790: 		# Rows in $self-&gt;{&#39;data&#39;} are blessed as Geo::Location::Point by
+</span><span class="">  791: 		# the index-building loop in new() - calling as_string() is safe here.
+</span><span class="">  792: 		my $location = uc($row-&gt;as_string());
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  793: 		if (wantarray) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  794: 			push @rc, $location;
+</span><span class="">  795: 			# Add any reverse-alternative mappings for this location
+</span><span class="">  796: 			# keys, not each(): %alternatives is package-wide, and an each()
+</span><span class="">  797: 			# iterator left part-way would make the next pass skip entries
+</span><span class="">  798: 			foreach my $left (sort keys %alternatives) {
+</span><span class="">  799: 				my $right = $alternatives{$left};
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  800: 				if ($location =~ $right) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  801: 					(my $l = $location) =~ s/$right/$left/;
+</span><span class="">  802: 					push @rc, $l;
+</span><span class="">  803: 				}
+</span><span class="">  804: 			}
+</span><span class="">  805: 		} else {
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  806: 			return $location;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  807: 		}
+</span><span class="">  808: 	}
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  809: 	return @rc;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  810: }
+</span><span class="">  811: 
+</span><span class="">  812: =head2 ua
+</span><span class="">  813: 
+</span><span class="">  814: Does nothing - present for drop-in compatibility with other Geo::Coder::* modules.
+</span><span class="">  815: 
+</span><span class="">  816: =head3 API SPECIFICATION
+</span><span class="">  817: 
+</span><span class="">  818: =head4 input
+</span><span class="">  819: 
+</span><span class="">  820:     # Input schema (Params::Validate::Strict)
+</span><span class="">  821:     # any arguments are accepted and ignored
+</span><span class="">  822: 
+</span><span class="">  823: =head4 output
+</span><span class="">  824: 
+</span><span class="">  825:     # Output schema (Return::Set)
+</span><span class="">  826:     # nothing: an empty list, or undef in scalar context
+</span><span class="">  827: 
+</span><span class="">  828: =cut
+</span><span class="">  829: 
+</span><span class=""><a href="../../../../../cpd_html/lib/Geo/Coder/Free.pm.html" class="cpd-dot" title="Duplicate: lib/Geo/Coder/Free.pm:394" target="_blank">&#9670;</a>  830: sub ua { }
+</span><span class=""><a href="../../../../../cpd_html/lib/Geo/Coder/Free.pm.html" class="cpd-dot" title="Duplicate: lib/Geo/Coder/Free.pm:394" target="_blank">&#9670;</a>  831: 
+</span><span class=""><a href="../../../../../cpd_html/lib/Geo/Coder/Free.pm.html" class="cpd-dot" title="Duplicate: lib/Geo/Coder/Free.pm:394" target="_blank">&#9670;</a>  832: # -----------------------------------------------------------------------
+</span><span class=""><a href="../../../../../cpd_html/lib/Geo/Coder/Free.pm.html" class="cpd-dot" title="Duplicate: lib/Geo/Coder/Free.pm:394" target="_blank">&#9670;</a>  833: # Private helpers
+</span><span class=""><a href="../../../../../cpd_html/lib/Geo/Coder/Free.pm.html" class="cpd-dot" title="Duplicate: lib/Geo/Coder/Free.pm:394" target="_blank">&#9670;</a>  834: # -----------------------------------------------------------------------
+</span><span class=""><a href="../../../../../cpd_html/lib/Geo/Coder/Free.pm.html" class="cpd-dot" title="Duplicate: lib/Geo/Coder/Free.pm:394" target="_blank">&#9670;</a>  835: 
+</span><span class=""><a href="../../../../../cpd_html/lib/Geo/Coder/Free.pm.html" class="cpd-dot" title="Duplicate: lib/Geo/Coder/Free.pm:394" target="_blank">&#9670;</a>  836: # Purpose:  Normalise the four calling conventions used by geocode/reverse_geocode:
+</span><span class=""><a href="../../../../../cpd_html/lib/Geo/Coder/Free.pm.html" class="cpd-dot" title="Duplicate: lib/Geo/Coder/Free.pm:394" target="_blank">&#9670;</a>  837: #           hashref, even-length key-val list, single bare string.
+</span><span class=""><a href="../../../../../cpd_html/lib/Geo/Coder/Free.pm.html" class="cpd-dot" title="Duplicate: lib/Geo/Coder/Free.pm:394" target="_blank">&#9670;</a>  838: # Entry:    $error_msg  - croak message if an unsupported ref type is passed.
+</span><span class=""><a href="../../../../../cpd_html/lib/Geo/Coder/Free.pm.html" class="cpd-dot" title="Duplicate: lib/Geo/Coder/Free.pm:394" target="_blank">&#9670;</a>  839: #           $bare_key   - hash key to use when a single bare string is given
+</span><span class="">  840: #                         (&#39;location&#39; for geocode, &#39;latlng&#39; for reverse_geocode).
+</span><span class="">  841: #           @args       - raw @_ after $self has been shifted.
+</span><span class="">  842: # Exit:     Flat %params hash.
+</span><span class="">  843: # Side Effects: None; croaks on non-hash reference arguments.
+</span><span class="">  844: sub _normalize_args {
+</span><span class="">  845: 	my ($error_msg, $bare_key, @args) = @_;
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  846: 	return %{$args[0]}               if ref($args[0]) eq &#39;HASH&#39;;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  847: 	Carp::croak($error_msg)          if ref($args[0]);
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  848: 	return @args                     if @args &amp;&amp; @args % 2 == 0;
+</span><p> <b> Mutants (Total: 3, Killed: 3, Survived: 0)</b><p><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  849: 	return ($bare_key =&gt; $args[0])   if @args == 1;
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  850: 	# M7 (logic-gap closure): odd-count &gt; 1 is not a valid calling convention.
+</span><span class="">  851: 	# Fail fast rather than silently discarding trailing arguments.
+</span><span class="">  852: 	Carp::croak($error_msg)          if @args;
+</span><span class="">  853: 	return ();
+</span><span class="">  854: }
+</span><span class="">  855: 
+</span><span class="">  856: # Purpose:  Store $rc in the lookup cache under $key and return it.
+</span><span class="">  857: #           Reduces the repeated &quot;$self-&gt;{cache}{$k} = $r; return $r;&quot; pattern
+</span><span class="">  858: #           that appeared ~12 times across geocode.
+</span><span class="">  859: # Entry:    $self, $key (lc string), $rc (Geo::Location::Point or undef).
+</span><span class="">  860: # Exit:     $rc (returned transparently).
+</span><span class="">  861: # Side Effects: Writes to $self-&gt;{cache}.
+</span><span class="">  862: sub _cache_and_return {
+</span><span class="">  863: 	my ($self, $key, $rc) = @_;
+</span><span class="">  864: 	$self-&gt;{&#39;cache&#39;}{$key} = $rc;
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  865: 	return $rc;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  866: }
+</span><span class="">  867: 
+</span><span class="">  868: # Purpose:  Resolve a full state/province name to its two-letter code using
+</span><span class="">  869: #           the appropriate Locale:: module.  Returns the original string if
+</span><span class="">  870: #           no mapping is found or the input is already two characters.
+</span><span class="">  871: #           Locale::US and Locale::CA objects are cached as module-level
+</span><span class="">  872: #           singletons to avoid repeated construction overhead.
+</span><span class="">  873: # Entry:    $country - country name or ISO code; $state - state/province name.
+</span><span class="">  874: # Exit:     Two-letter code or $state unchanged.
+</span><span class="">  875: # Side Effects: May initialise $_locale_us or $_locale_ca singletons.
+</span><span class="">  876: sub _to_two_letter_state {
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">877 → 880 → 887</span></span>  877: 	my ($country, $state) = @_;
+</span><span class="survived-3 tooltip" data-tooltip="Boundary mutation survived. Add tests around edge values (e.g. min, max, off-by-one).">  878: 	return $state // &#39;&#39; if !defined($state) || length($state) &lt;= 2;
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 5, Killed: 2, Survived: 3)</summary>
+					<ul>
+				<li><b>NUM_BOUNDARY_878_60_&lt;: Numeric boundary flip &lt;= to &lt;</b><br>HIGH: Likely missing edge-case test (boundary value)
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boundary test suggestion
+is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>NUM_BOUNDARY_878_60_&gt;: Numeric boundary flip &lt;= to &gt;</b><br>HIGH: Likely missing edge-case test (boundary value)
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boundary test suggestion
+is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>NUM_BOUNDARY_878_60_&gt;=: Numeric boundary flip &lt;= to &gt;=</b><br>HIGH: Likely missing edge-case test (boundary value)
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boundary test suggestion
+is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class="">  879: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  880: 	if ($country =~ /^(United States|USA|US)$/i) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  881: 		$_locale_us //= Locale::US-&gt;new();
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  882: 		return $_locale_us-&gt;{&#39;state2code&#39;}{uc($state)} // $state;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  883: 	} elsif ($country =~ /Canada/i) {
+</span><span class="">  884: 		$_locale_ca //= Locale::CA-&gt;new();
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  885: 		return $_locale_ca-&gt;{&#39;province2code&#39;}{uc($state)} // $state;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  886: 	}
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  887: 	return $state;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  888: }
+</span><span class="">  889: 
+</span><span class="">  890: # Purpose:  Match parsed address components against all data rows.
+</span><span class="">  891: #           Each named column must match (case-insensitively) the corresponding
+</span><span class="">  892: #           data field; a minimum of 3 columns must match for a result.
+</span><span class="">  893: # Entry:    $self, $data - hashref of address components,
+</span><span class="">  894: #           @columns - ordered list of keys to compare.
+</span><span class="">  895: # Exit:     Geo::Location::Point on match; undef otherwise.
+</span><span class="">  896: # Side Effects: May delete undef entries from $data (for undefined optional fields).
+</span><span class="">  897: sub _search {
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">898 → 905 → 943</span></span>  898: 	my ($self, $data, @columns) = @_;
+</span><span class="">  899: 
+</span><span class="">  900: 	$self-&gt;{&#39;reads&#39;}++;
+</span><span class="">  901: 
+</span><span class="">  902: 	# M5 (boolean reduction): the $failed flag was set-and-break in the inner loop
+</span><span class="">  903: 	# then tested in the outer loop - eliminated by using a labeled &#39;next ROW&#39;
+</span><span class="">  904: 	# that short-circuits directly, removing one boolean gate per iteration.
+</span><span class="">  905: 	ROW: for my $row (@{$self-&gt;{&#39;data&#39;}}) {
+</span><span class="">  906: 		my $matched = 0;
+</span><span class="">  907: 		my @matched_columns;
+</span><span class="">  908: 
+</span><span class="">  909: 		for my $column (@columns) {
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  910: 			if (defined($data-&gt;{$column})) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  911: 				next ROW unless defined($row-&gt;{$column});
+</span><span class="">  912: 				next ROW if uc($row-&gt;{$column}) ne uc($data-&gt;{$column});
+</span><span class="">  913: 				$matched++;
+</span><span class="">  914: 				# The accuracy is reported from the columns that matched, not
+</span><span class="">  915: 				# every column this call site offered: a caller trying
+</span><span class="">  916: 				# &#39;number road city...&#39; for a town that has no road must not have
+</span><span class="">  917: 				# its match described as an address.
+</span><span class="">  918: 				push @matched_columns, $column;
+</span><span class="">  919: 			} elsif (exists $data-&gt;{$column}) {
+</span><span class="">  920: 				delete $data-&gt;{$column};
+</span><span class="">  921: 			}
+</span><span class="">  922: 		}
+</span><span class="">  923: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  924: 		next if $matched &lt; 3;
+</span><p> <b> Mutants (Total: 3, Killed: 3, Survived: 0)</b><p><span class="">  925: 
+</span><span class="">  926: 		# Assign confidence based on how many columns contributed to the match
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  927: 		my $confidence = $matched == scalar(@columns) ? $CONF_EXACT
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="survived-3 tooltip" data-tooltip="Boundary mutation survived. Add tests around edge values (e.g. min, max, off-by-one).">  928: 		               : $matched &gt;= 4                ? $CONF_HIGH
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 3, Killed: 0, Survived: 3)</summary>
+					<ul>
+				<li><b>NUM_BOUNDARY_928_29_&gt;: Numeric boundary flip &gt;= to &gt;</b><br>HIGH: Likely missing edge-case test (boundary value)
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boundary test suggestion
+is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>NUM_BOUNDARY_928_29_&lt;: Numeric boundary flip &gt;= to &lt;</b><br>HIGH: Likely missing edge-case test (boundary value)
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boundary test suggestion
+is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>NUM_BOUNDARY_928_29_&lt;=: Numeric boundary flip &gt;= to &lt;=</b><br>HIGH: Likely missing edge-case test (boundary value)
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boundary test suggestion
+is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class="">  929: 		               :                               $CONF_MEDIUM;
+</span><span class="">  930: 
+</span><span class="">  931: 		# Provenance (Phase 6 dependency specs section 2.1).  Set after %{$row}
+</span><span class="">  932: 		# so that a dataset column that happens to be called accuracy cannot stand
+</span><span class="">  933: 		# in for the match this code actually made.
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  934: 		return Geo::Location::Point-&gt;new(
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  935: 			location   =&gt; $data-&gt;{&#39;location&#39;},
+</span><span class="">  936: 			confidence =&gt; $confidence,
+</span><span class="">  937: 			database   =&gt; __PACKAGE__,
+</span><span class="">  938: 			%{$row},
+</span><span class="">  939: 			geocoder   =&gt; GEOCODER,
+</span><span class="">  940: 			accuracy   =&gt; Geo::Location::Point::accuracy_for(@matched_columns),
+</span><span class="">  941: 		);
+</span><span class="">  942: 	}
+</span><span class="">  943: 	return;
+</span><span class="">  944: }
+</span><span class="">  945: 
+</span><span class="">  946: =head2 _result_for
+</span><span class="">  947: 
+</span><span class="">  948: Build the result for a dataset row that the index matched.  The index holds the
+</span><span class="">  949: rows themselves - the same hashrefs C&lt;_search&gt; scans - so the object is built
+</span><span class="">  950: as a copy rather than blessed in place, and the provenance keys every result
+</span><span class="">  951: carries (section 2.1 of F&lt;BI-Phase6-Dependency-Specs.md&gt;) are added where the
+</span><span class="">  952: row does not already record them.
+</span><span class="">  953: 
+</span><span class="">  954: An index hit is an exact match on the row&#39;s string, so the confidence is
+</span><span class="">  955: C&lt;$CONF_EXACT&gt;, and the accuracy is what the row&#39;s own fields justify, through
+</span><span class="">  956: C&lt;Geo::Location::Point::accuracy_for()&gt;.
+</span><span class="">  957: 
+</span><span class="">  958: =cut
+</span><span class="">  959: 
+</span><span class="">  960: sub _result_for {
+</span><span class="">  961: 	my ($self, $row) = @_;
+</span><span class="">  962: 
+</span><span class="">  963: 	my %attributes = %{$row};
+</span><span class="">  964: 	$attributes{&#39;geocoder&#39;}   = GEOCODER;
+</span><span class="">  965: 	$attributes{&#39;database&#39;}   = __PACKAGE__;
+</span><span class="">  966: 	$attributes{&#39;confidence&#39;} = $CONF_EXACT;
+</span><span class="">  967: 	$attributes{&#39;accuracy&#39;}   = Geo::Location::Point::accuracy_for(keys %attributes);
+</span><span class="">  968: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  969: 	return Geo::Location::Point-&gt;new(\%attributes);
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  970: }
+</span><span class="">  971: 
+</span><span class="">  972: # Purpose:  Calculate the geographic centres (centroids) of all city/state/country
+</span><span class="">  973: #           clusters in the parsed dataset that contain three or more data points.
+</span><span class="">  974: #           Clusters with fewer than 3 entries are too sparse to be meaningful.
+</span><span class="">  975: # Entry:    $rows - arrayref of hashrefs with latitude/longitude/city/state/country.
+</span><span class="">  976: # Exit:     Arrayref of hashrefs (one per qualifying cluster), or undef if none.
+</span><span class="">  977: # Side Effects: None.
+</span><span class="">  978: sub _find_geographic_centres {
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">979 → 983 → 994</span></span>  979: 	my $rows = $_[0];
+</span><span class="">  980: 
+</span><span class="">  981: 	# Group rows by normalised city|state|country key
+</span><span class="">  982: 	my %groups;
+</span><span class="">  983: 	for my $row (@{$rows}) {
+</span><span class="">  984: 		next unless defined($row-&gt;{&#39;latitude&#39;})  &amp;&amp; defined($row-&gt;{&#39;longitude&#39;});
+</span><span class="">  985: 		next unless $row-&gt;{&#39;latitude&#39;}  =~ /^-?\d+\.?\d*$/;
+</span><span class="">  986: 		next unless $row-&gt;{&#39;longitude&#39;} =~ /^-?\d+\.?\d*$/;
+</span><span class="">  987: 		my $key = join &#39;|&#39;,
+</span><span class="">  988: 			$row-&gt;{&#39;city&#39;}    // &#39;&#39;,
+</span><span class="">  989: 			$row-&gt;{&#39;state&#39;}   // &#39;&#39;,
+</span><span class="">  990: 			$row-&gt;{&#39;country&#39;} // &#39;&#39;;
+</span><span class="">  991: 		push @{$groups{$key}}, $row;
+</span><span class="">  992: 	}
+</span><span class="">  993: 
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">994 → 995 → 1014</span></span>  994: 	my @centres;
+</span><span class="">  995: 	for my $key (keys %groups) {
+</span><span class="">  996: 		my $locs = $groups{$key};
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  997: 		next if @{$locs} &lt; 3;
+</span><p> <b> Mutants (Total: 3, Killed: 3, Survived: 0)</b><p><span class="">  998: 
+</span><span class="">  999: 		my ($city, $state, $country) = split /\|/, $key;
+</span><span class=""> 1000: 		my ($lat, $lon) = _calculate_centre($locs);
+</span><span class=""> 1001: 
+</span><span class=""> 1002: 		push @centres, {
+</span><span class=""> 1003: 			city      =&gt; $city,
+</span><span class=""> 1004: 			state     =&gt; $state,
+</span><span class=""> 1005: 			country   =&gt; $country,
+</span><span class=""> 1006: 			lat       =&gt; $lat,
+</span><span class=""> 1007: 			latitude  =&gt; $lat,
+</span><span class=""> 1008: 			longitude =&gt; $lon,
+</span><span class=""> 1009: 			long      =&gt; $lon,
+</span><span class=""> 1010: 			lng       =&gt; $lon,
+</span><span class=""> 1011: 		};
+</span><span class=""> 1012: 	}
+</span><span class=""> 1013: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1014: 	return @centres ? \@centres : undef;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1015: }
+</span><span class=""> 1016: 
+</span><span class=""> 1017: # Purpose:  Compute the arithmetic mean of latitude and longitude for a group
+</span><span class=""> 1018: #           of locations.  Accurate for small geographic areas; for large areas
+</span><span class=""> 1019: #           or locations crossing the antimeridian, a vector-mean is needed.
+</span><span class=""> 1020: # Entry:    $locs - arrayref of hashrefs each with &#39;latitude&#39; and &#39;longitude&#39;.
+</span><span class=""> 1021: # Exit:     ($centre_lat, $centre_lon) as decimal degree strings to 6dp.
+</span><span class=""> 1022: # Side Effects: None.
+</span><span class=""> 1023: sub _calculate_centre {
+</span><span class=""> 1024: 	my $locs  = $_[0];
+</span><span class=""> 1025: 	my ($sum_lat, $sum_lon) = (0, 0);
+</span><span class=""> 1026: 	$sum_lat += $_-&gt;{&#39;latitude&#39;}, $sum_lon += $_-&gt;{&#39;longitude&#39;} for @{$locs};
+</span><span class=""> 1027: 	my $n = scalar @{$locs};
+</span><span class=""> 1028: 	return (sprintf(&#39;%.6f&#39;, $sum_lat / $n), sprintf(&#39;%.6f&#39;, $sum_lon / $n));
+</span><span class=""> 1029: }
+</span><span class=""> 1030: 
+</span><span class=""> 1031: # https://www.oreilly.com/library/view/perl-cookbook/1565922433/ch02s03.html
+</span><span class=""> 1032: # Equal within $dp decimal places - avoids floating-point equality pitfalls.
+</span><span class=""> 1033: sub _equal {
+</span><span class=""> 1034: 	my ($A, $B, $dp) = @_;
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1035: 	return sprintf(&quot;%.${dp}g&quot;, $A) eq sprintf(&quot;%.${dp}g&quot;, $B);
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1036: }
+</span><span class=""> 1037: 
+</span><span class=""> 1038: =head1 AUTHOR
+</span><span class=""> 1039: 
+</span><span class=""> 1040: Nigel Horne C&lt;&lt; &lt;njh@nigelhorne.com&gt; &gt;&gt;
+</span><span class=""> 1041: 
+</span><span class=""> 1042: =head1 BUGS
+</span><span class=""> 1043: 
+</span><span class=""> 1044: The data are stored in the module source and must be maintained by the author.
+</span><span class=""> 1045: A future version should load them from an external file to allow community contributions.
+</span><span class=""> 1046: 
+</span><span class=""> 1047: See also: L&lt;https://rt.cpan.org/NoAuth/Bugs.html?Dist=Geo-Coder-Free&gt;
+</span><span class=""> 1048: 
+</span><span class=""> 1049: =head1 SEE ALSO
+</span><span class=""> 1050: 
+</span><span class=""> 1051: L&lt;Geo::Coder::Free&gt;, L&lt;Geo::Coder::Free::OpenAddresses&gt;, L&lt;Geo::Coder::Free::MaxMind&gt;
+</span><span class=""> 1052: 
+</span><span class=""> 1053: =head1 LICENSE AND COPYRIGHT
+</span><span class=""> 1054: 
+</span><span class=""> 1055: Copyright 2020-2026 Nigel Horne.
+</span><span class=""> 1056: 
+</span><span class=""> 1057: The program code is released under the following licence: GPL2 for personal use on a single computer.
+</span><span class=""> 1058: All other users (including Commercial, Charity, Educational, and Government)
+</span><span class=""> 1059: must apply in writing for a licence for use from Nigel Horne at C&lt;&lt; &lt;njh at nigelhorne.com&gt; &gt;&gt;.
+</span><span class=""> 1060: 
+</span><span class=""> 1061: =cut
+</span><span class=""> 1062: 
+</span><span class=""> 1063: 1;
+</span><span class=""> 1064: 
+</span><span class=""> 1065: # Use abbreviations in the data: RD not ROAD, ST not STREET, etc.
+</span><span class=""> 1066: __DATA__
+</span><span class=""> 1067: &quot;name&quot;,&quot;number&quot;,&quot;road&quot;,&quot;city&quot;,&quot;state_district&quot;,&quot;state&quot;,&quot;country&quot;,&quot;latitude&quot;,&quot;longitude&quot;
+</span><span class=""> 1068: &quot;ST ANDREWS CHURCH&quot;,,&quot;CHURCH HILL&quot;,&quot;EARLS COLNE&quot;,,&quot;ESSEX&quot;,&quot;GB&quot;,51.926793,0.70408
+</span><span class=""> 1069: &quot;WESTWOOD CROSS&quot;,23,&quot;MARGATE RD&quot;,&quot;BROADSTAIRS&quot;,,&quot;KENT&quot;,&quot;GB&quot;,51.358967,1.391367
+</span><span class=""> 1070: &quot;RECULVER ABBEY&quot;,,&quot;RECULVER&quot;,&quot;HERNE BAY&quot;,,&quot;KENT&quot;,&quot;GB&quot;,51.37875,1.1955
+</span><span class=""> 1071: &quot;NEW INN&quot;,2,&quot;TOTHILL ST&quot;,&quot;RAMSGATE&quot;,,&quot;KENT&quot;,&quot;GB&quot;,51.334522,1.314417
+</span><span class=""> 1072: &quot;HOLIDAY INN EXPRESS&quot;,,&quot;TOTHILL ST&quot;,&quot;RAMSGATE&quot;,,&quot;KENT&quot;,&quot;GB&quot;,51.34320725,1.31680853
+</span><span class=""> 1073: &quot;&quot;,106,&quot;TOTHILL ST&quot;,&quot;RAMSGATE&quot;,,&quot;KENT&quot;,&quot;GB&quot;,51.33995174,1.31570211
+</span><span class=""> 1074: &quot;&quot;,114,&quot;TOTHILL ST&quot;,&quot;RAMSGATE&quot;,,&quot;KENT&quot;,&quot;GB&quot;,51.34015944,1.31580976
+</span><span class=""> 1075: &quot;MINSTER CEMETERY&quot;,116,&quot;TOTHILL ST&quot;,&quot;RAMSGATE&quot;,,&quot;KENT&quot;,&quot;GB&quot;,51.34203083,1.31609075
+</span><span class=""> 1076: &quot;RAMSGATE STATION&quot;,,&quot;STATION APPROACH RD&quot;,&quot;RAMSGATE&quot;,&quot;&quot;,&quot;KENT&quot;,&quot;GB&quot;,51.340826,1.406519
+</span><span class=""> 1077: &quot;ST MARY THE VIRGIN CHURCH&quot;,,&quot;CHURCH ST&quot;,&quot;RAMSGATE&quot;,,&quot;KENT&quot;,&quot;GB&quot;,51.33090893,1.31559716
+</span><span class=""> 1078: &quot;&quot;,20,&quot;MELBOURNE AVE&quot;,&quot;RAMSGATE&quot;,,&quot;KENT&quot;,&quot;GB&quot;,51.34772374,1.39532565
+</span><span class=""> 1079: &quot;TOBY CARVERY&quot;,,&quot;NEW HAINE RD&quot;,&quot;RAMSGATE&quot;,,&quot;KENT&quot;,&quot;GB&quot;,51.357510,1.388894
+</span><span class=""> 1080: &quot;&quot;,,&quot;WESTCLIFF PROMENADE&quot;,&quot;RAMSGATE&quot;,,&quot;KENT&quot;,&quot;GB&quot;,51.32711,1.406806
+</span><span class=""> 1081: &quot;TOWER OF LONDON&quot;,35,&quot;TOWER HILL&quot;,&quot;LONDON&quot;,,&quot;LONDON&quot;,&quot;GB&quot;,51.5082675,-0.0754225
+</span><span class=""> 1082: &quot;&quot;,5350,&quot;CHILLUM PL NE&quot;,&quot;WASHINGTON&quot;,,&quot;DC&quot;,&quot;US&quot;,38.955403,-76.996241
+</span><span class=""> 1083: &quot;WALTER E. WASHINGTON CONVENTION CENTER&quot;,801,&quot;MT VERNON PL NW&quot;,&quot;WASHINGTON&quot;,&quot;&quot;,&quot;DC&quot;,&quot;US&quot;,38.904022,-77.023113
+</span><span class=""> 1084: &quot;&quot;,7,&quot;JORDAN MILL COURT&quot;,&quot;WHITE HALL&quot;,&quot;BALTIMORE&quot;,&quot;MD&quot;,&quot;US&quot;,39.6852333333333,-76.6071166666667
+</span><span class=""> 1085: &quot;ALL SAINTS EPISCOPAL CHURCH&quot;,203,&quot;E CHATSWORTH RD&quot;,&quot;REISTERSTOWN&quot;,&quot;BALTIMORE&quot;,&quot;MD&quot;,&quot;US&quot;,39.467270,-76.823947
+</span><span class=""> 1086: &quot;BALLPARK RESTAURANT&quot;,3418,&quot;CONOWINGO RD&quot;,&quot;DUBLIN&quot;,&quot;HARFORD&quot;,&quot;MD&quot;,&quot;US&quot;,39.633018,-76.272558
+</span><span class=""> 1087: &quot;NCBI&quot;,,&quot;MEDLARS DR&quot;,&quot;BETHESDA&quot;,&quot;MONTGOMERY&quot;,&quot;MD&quot;,&quot;US&quot;,38.99516556,-77.09943963
+</span><span class=""> 1088: &quot;&quot;,,&quot;CENTER DR&quot;,&quot;BETHESDA&quot;,&quot;MONTGOMERY&quot;,&quot;MD&quot;,&quot;US&quot;,38.99698114,-77.10031119
+</span><span class=""> 1089: &quot;&quot;,,&quot;NORFOLK AVE&quot;,&quot;BETHESDA&quot;,&quot;MONTGOMERY&quot;,&quot;MD&quot;,&quot;US&quot;,38.98939358,-77.09819543
+</span><span class=""> 1090: &quot;ROCK BOTTOM RESTAURANT &amp; BREWERY&quot;,,&quot;NORFOLK AVE&quot;,&quot;BETHESDA&quot;,&quot;MONTGOMERY&quot;,&quot;MD&quot;,&quot;US&quot;,38.9890861111111,-77.0975722222222
+</span><span class=""> 1091: &quot;&quot;,3516,&quot;SW MACVICAR AVE&quot;,&quot;TOPEKA&quot;,&quot;SHAWNEE&quot;,&quot;KS&quot;,&quot;US&quot;,39.005175,-95.706681
+</span><span class=""> 1092: &quot;THE ATRIUM AT ROCK SPRING PARK&quot;,6555,&quot;ROCKLEDGE DR&quot;,&quot;BETHESDA&quot;,&quot;MONTGOMERY&quot;,&quot;MD&quot;,&quot;US&quot;,39.028326,-77.136774
+</span><span class=""> 1093: &quot;&quot;,&quot;&quot;,&quot;MOUTH OF MONOCACY RD&quot;,&quot;DICKERSON&quot;,&quot;MONTGOMERY&quot;,&quot;MD&quot;,&quot;US&quot;,39.2244603797302,-77.449615439877
+</span><span class=""> 1094: &quot;PATAPSCO VALLEY STATE PARK&#39;&quot;,8020,&quot;BALTIMORE NATIONAL PK&quot;,&quot;ELLICOTT CITY&quot;,&quot;HOWARD&quot;,&quot;MD&quot;,&quot;US&quot;,39.29491,-76.78051
+</span><span class=""> 1095: &quot;&quot;,,&quot;ANNANDALE RD&quot;,&quot;EMMITSBURG&quot;,&quot;FREDERICK&quot;,&quot;MD&quot;,&quot;US&quot;,39.683529,-77.349405
+</span><span class=""> 1096: &quot;UTICA DISTRICT PARK&quot;,,,&quot;FREDERICK&quot;,&quot;FREDERICK&quot;,&quot;MD&quot;,&quot;US&quot;,39.5167883333333,-77.4015166666667
+</span><span class=""> 1097: &quot;&quot;,3923,&quot;SUGARLOAF CT&quot;,&quot;MONROVIA&quot;,&quot;FREDERICK&quot;,&quot;MD&quot;,&quot;US&quot;,39.342986,-77.239770
+</span><span class=""> 1098: &quot;ALBERT EINSTEIN HIGH SCHOOL&quot;,11135,&quot;NEWPORT MILL RD&quot;,&quot;KENSINGTON&quot;,&quot;MONTGOMERY&quot;,&quot;MD&quot;,&quot;US&quot;,39.03869019,-77.0682871
+</span><span class=""> 1099: &quot;&quot;,10540,&quot;METROPOLITAN AVE&quot;,&quot;KENSINGTON&quot;,&quot;MONTGOMERY&quot;,&quot;MD&quot;,&quot;US&quot;,39.028404,-77.073227
+</span><span class=""> 1100: &quot;POST OFFICE&quot;,10325,&quot;KENSINGTON PKWY&quot;,&quot;KENSINGTON&quot;,&quot;MONTGOMERY&quot;,&quot;MD&quot;,&quot;US&quot;,39.02554455,-77.07178215
+</span><span class=""> 1101: &quot;NEWPORT MILL MIDDLE SCHOOL&quot;,11311,&quot;NEWPORT MILL RD&quot;,&quot;KENSINGTON&quot;,&quot;MONTGOMERY&quot;,&quot;MD&quot;,&quot;US&quot;,39.0416107,-77.06884708
+</span><span class=""> 1102: &quot;SAFEWAY&quot;,10541,&quot;HOWARD AVE&quot;,&quot;KENSINGTON&quot;,&quot;MONTGOMERY&quot;,&quot;MD&quot;,&quot;US&quot;,39.02822438,-77.0755196
+</span><span class=""> 1103: &quot;HAIR CUTTERY&quot;,3731,&quot;CONNECTICUT AVE&quot;,&quot;KENSINGTON&quot;,&quot;MONTGOMERY&quot;,&quot;MD&quot;,&quot;US&quot;,39.03323865,-77.07368044
+</span><span class=""> 1104: &quot;STROSNIDERS&quot;,10504,&quot;CONNECTICUT AVE&quot;,&quot;KENSINGTON&quot;,&quot;MONTGOMERY&quot;,&quot;MD&quot;,&quot;US&quot;,39.02781493,-77.07740792
+</span><span class=""> 1105: &quot;&quot;,8616,&quot;SAVANNAH RIVER RD&quot;,&quot;LAUREL&quot;,&quot;ANNE ARUNDEL&quot;,&quot;MD&quot;,&quot;US&quot;,39.100869,-76.812162
+</span><span class=""> 1106: &quot;DOWNS PARK&quot;,,&quot;CHESAPEAKE BAY DRIVE&quot;,&quot;PASADENA&quot;,&quot;ANNE ARUNDEL&quot;,&quot;MD&quot;,&quot;US&quot;,39.110711,-76.434062
+</span><span class=""> 1107: &quot;&quot;,1559,&quot;GUERDON CT&quot;,&quot;PASADENA&quot;,&quot;ANNE ARUNDEL&quot;,&quot;MD&quot;,&quot;US&quot;,39.102637,-76.456384
+</span><span class=""> 1108: &quot;ARCOLA HEALTH AND REHABILITATION CENTER&quot;,901,&quot;ARCOLA AVE&quot;,&quot;SILVER SPRING&quot;,&quot;MONTGOMERY&quot;,&quot;MD&quot;,&quot;US&quot;,39.036439,-77.025502
+</span><span class=""> 1109: &quot;&quot;,9904,&quot;GARDINER AVE&quot;,&quot;SILVER SPRING&quot;,&quot;MONTGOMERY&quot;,&quot;MD&quot;,&quot;US&quot;,39.017633,-77.049551
+</span><span class=""> 1110: &quot;CVS&quot;,9520,&quot;GEORGIA AVE&quot;,&quot;SILVER SPRING&quot;,&quot;MONTGOMERY&quot;,&quot;MD&quot;,&quot;US&quot;,39.010801,-77.041771
+</span><span class=""> 1111: &quot;FOREST GLEN MEDICAL CENTER&quot;,9801,&quot;GEORGIA AVE&quot;,&quot;SILVER SPRING&quot;,&quot;MONTGOMERY&quot;,&quot;MD&quot;,&quot;US&quot;,39.016042,-77.042148
+</span><span class=""> 1112: &quot;&quot;,10009,&quot;GREELEY AVE&quot;,&quot;SILVER SPRING&quot;,&quot;MONTGOMERY&quot;,&quot;MD&quot;,&quot;US&quot;,39.019575,-77.047453
+</span><span class=""> 1113: &quot;ADVENTIST HOSPITAL&quot;,11886,&quot;HEALING WAY&quot;,&quot;SILVER SPRING&quot;,&quot;MONTGOMERY&quot;,&quot;MD&quot;,&quot;US&quot;,39.049570,-76.956882
+</span><span class=""> 1114: &quot;&quot;,2232,&quot;HILDAROSE DR&quot;,&quot;SILVER SPRING&quot;,&quot;MONTGOMERY&quot;,&quot;MD&quot;,&quot;US&quot;,39.019385,-77.049779,
+</span><span class=""> 1115: &quot;LA CASITA PUPESERIA AND MARKET&quot;,8214,&quot;PINEY BRANCH RD&quot;,&quot;SILVER SPRING&quot;,&quot;MONTGOMERY&quot;,&quot;MD&quot;,&quot;US&quot;,38.993369,-77.009501
+</span><span class=""> 1116: &quot;NOAA LIBRARY&quot;,1315,&quot;EAST-WEST HIGHWAY&quot;,&quot;SILVER SPRING&quot;,&quot;MONTGOMERY&quot;,&quot;MD&quot;,&quot;US&quot;,38.991667,-77.030473
+</span><span class=""> 1117: &quot;SNIDERS&quot;,1936,&quot;SEMINARY RD&quot;,&quot;SILVER SPRING&quot;,&quot;MONTGOMERY&quot;,&quot;MD&quot;,&quot;US&quot;,39.0088797,-77.04162824
+</span><span class=""> 1118: &quot;&quot;,1954,&quot;SEMINARY RD&quot;,&quot;SILVER SPRING&quot;,&quot;MONTGOMERY&quot;,&quot;MD&quot;,&quot;US&quot;,39.008961,-77.04303
+</span><span class=""> 1119: &quot;&quot;,1956,&quot;SEMINARY RD&quot;,&quot;SILVER SPRING&quot;,&quot;MONTGOMERY&quot;,&quot;MD&quot;,&quot;US&quot;,39.008845,-77.043317
+</span><span class=""> 1120: &quot;&quot;,9315,&quot;WARREN ST&quot;,&quot;SILVER SPRING&quot;,&quot;MONTGOMERY&quot;,&quot;MD&quot;,&quot;US&quot;,39.00881,-77.048953
+</span><span class=""> 1121: &quot;&quot;,9411,&quot;WARREN ST&quot;,&quot;SILVER SPRING&quot;,&quot;MONTGOMERY&quot;,&quot;MD&quot;,&quot;US&quot;,39.010447,-77.048548
+</span><span class=""> 1122: &quot;SILVER DINER&quot;,12276,&quot;ROCKVILLE PK&quot;,&quot;ROCKVILLE&quot;,&quot;MONTGOMERY&quot;,&quot;MD&quot;,&quot;US&quot;,39.05798753,-77.12165374
+</span><span class=""> 1123: &quot;&quot;,1605,&quot;VIERS MILL RD&quot;,&quot;ROCKVILLE&quot;,&quot;MONTGOMERY&quot;,&quot;MD&quot;,&quot;US&quot;,39.07669788,-77.12306436
+</span><span class=""> 1124: &quot;&quot;,1406,&quot;LANGBROOK PL&quot;,&quot;ROCKVILLE&quot;,&quot;MONTGOMERY&quot;,&quot;MD&quot;,&quot;US&quot;,39.075583,-77.123833
+</span><span class=""> 1125: &quot;&quot;,2225,&quot;FOREST GLEN RD&quot;,&quot;SILVER SPRING&quot;,&quot;MONTGOMERY&quot;,&quot;MD&quot;,&quot;US&quot;,39.015394,-77.048357
+</span><span class=""> 1126: &quot;BP&quot;,2601,&quot;FOREST GLEN RD&quot;,&quot;SILVER SPRING&quot;,&quot;MONTGOMERY&quot;,&quot;MD&quot;,&quot;US&quot;,39.0147541,-77.05466857
+</span><span class=""> 1127: &quot;OMEGA STUDIOS&quot;,12412,,&quot;ROCKVILLE&quot;,&quot;MONTGOMERY&quot;,&quot;MD&quot;,&quot;US&quot;,39.06412645,-77.11252263
+</span><span class=""> 1128: &quot;&quot;,10424,&quot;43RD AVE&quot;,&quot;BELTSVILLE&quot;,&quot;PRINCE GEORGE&quot;,&quot;MD&quot;,&quot;US&quot;,39.033075,-76.923859
+</span><span class=""> 1129: &quot;NASA&quot;,,&quot;TIROS RD&quot;,&quot;GREENBELT&quot;,&quot;PRINCE GEORGE&quot;,&quot;MD&quot;,&quot;US&quot;,38.996764,-76.849323
+</span><span class=""> 1130: &quot;&quot;,7001,&quot;CRADLEROCK FARM COURT&quot;,&quot;COLUMBIA&quot;,&quot;HOWARD&quot;,&quot;MD&quot;,&quot;US&quot;,39.190009,-76.841152
+</span><span class=""> 1131: &quot;BANGOR AIRPORT&quot;,,&quot;GODFREY BOULEVARD&quot;,&quot;BANGOR&quot;,&quot;PENOBSCOT&quot;,&quot;ME&quot;,&quot;US&quot;,44.406700,-68.597114
+</span><span class=""> 1132: &quot;&quot;,86,&quot;ALLEN POINT LANE&quot;,&quot;BLUE HILLS&quot;,&quot;HANCOCK&quot;,&quot;ME&quot;,&quot;US&quot;,44.35378018,-68.57383976
+</span><span class=""> 1133: &quot;TRADEWINDS&quot;,15,&quot;SOUTH STREET&quot;,&quot;BLUE HILLS&quot;,&quot;HANCOCK&quot;,&quot;ME&quot;,&quot;US&quot;,44.40670019,-68.59711438
+</span><span class=""> 1134: &quot;RITE AID&quot;,17,&quot;SOUTH STREET&quot;,&quot;BLUE HILLS&quot;,&quot;HANCOCK&quot;,&quot;ME&quot;,&quot;US&quot;,44.40662476,-68.59610059
+</span><span class=""> 1135: &quot;&quot;,880,&quot;SOUTH GREENSFERRY RD&quot;,&quot;COUER D&#39;ALENE&quot;,&quot;KOOTENAI&quot;,&quot;ID&quot;,&quot;US&quot;,47.693615,-116.915357
+</span><span class=""> 1136: &quot;&quot;,898,&quot;SOUTH GREENSFERRY RD&quot;,&quot;COUER D&#39;ALENE&quot;,&quot;KOOTENAI&quot;,&quot;ID&quot;,&quot;US&quot;,47.69556,-116.91564
+</span><span class=""> 1137: &quot;&quot;,,&quot;DOUGLAS AVE&quot;,&quot;FORT WAYNE&quot;,&quot;ALLEN&quot;,&quot;IN&quot;,&quot;US&quot;,41.074247,-85.138531
+</span><span class=""> 1138: &quot;JOHN GLENN AIRPORT&quot;,4600,,&quot;COLUMBUS&quot;,&quot;FRANKLIN&quot;,&quot;OH&quot;,&quot;US&quot;,39.997959,-82.88132
+</span><span class=""> 1139: &quot;MIDDLE RIDGE PLAZA&quot;,,,&quot;AMHERST&quot;,&quot;LOHRAIN&quot;,&quot;OH&quot;,&quot;US&quot;,41.379695,-82.222877
+</span><span class=""> 1140: &quot;RESIDENCE INN BY MARRIOTT&quot;,6364,&quot;FRANTZ RD&quot;,&quot;DUBLIN&quot;,,&quot;OH&quot;,&quot;US&quot;,40.097097,-83.123745
+</span><span class=""> 1141: &quot;TOWPATH TRAVEL PLAZA&quot;,,,&quot;BROADVIEW HEIGHTS&quot;,&quot;CUYAHOGA&quot;,&quot;OH&quot;,&quot;US&quot;,41.291654,-81.675815
+</span><span class=""> 1142: &quot;NEW STANTON SERVICE PLAZA&quot;,,,&quot;HEMPFIELD&quot;,,&quot;PA&quot;,&quot;US&quot;,40.206267,-79.565682
+</span><span class=""> 1143: &quot;&quot;,,&quot;&quot;,&quot;LITITZ&quot;,&quot;LANCASTER&quot;,&quot;PA&quot;,&quot;US&quot;,40.154989, -76.304266
+</span><span class=""> 1144: &quot;SOUTH SOMERSET SERVICE PLAZA&quot;,,,&quot;SOMERSET&quot;,&quot;SOMERSET&quot;,&quot;PA&quot;,&quot;US&quot;,39.999154,-79.046526
+</span><span class=""> 1145: &quot;HUNTLEY MEADOWS PARK&quot;,3701,&quot;LOCKHEED BLVD&quot;,&quot;ALEXANDRIA&quot;,&quot;&quot;,&quot;VA&quot;,&quot;US&quot;,38.75422, -77.1058666666667
+</span><span class=""> 1146: &quot;SHENANDOAH COOL SPRINGS BATTLEFIELD&quot;,,&quot;&quot;,&quot;BLUEMONT&quot;,&quot;CLARKE&quot;,&quot;VA&quot;,&quot;US&quot;,39.142146,-77.866468
+</span><span class=""> 1147: &quot;&quot;,14900,&quot;CONFERENCE CENTER DR&quot;,&quot;CHANTILLY&quot;,&quot;FAIRFAX&quot;,&quot;VA&quot;,&quot;US&quot;,38.873934,-77.461939
+</span><span class=""> 1148: &quot;THE PURE PASTY COMPANY&quot;,128C,&quot;MAPLE AVE W&quot;,&quot;VIENNA&quot;,&quot;FAIRFAX&quot;,&quot;VA&quot;,&quot;US&quot;,44.40662476,-68.59610059
+</span><span class=""> 1149: &quot;DIRT FARM BREWERY&quot;,18701,&quot;FOGGY BOTTOM RD&quot;,&quot;BLUEMONT&quot;,&quot;LOUDON&quot;,&quot;VA&quot;,&quot;US&quot;,39.099655,-77.836975
+</span><span class=""> 1150: &quot;&quot;,404,&quot;BRINDLEY PL SW&quot;,&quot;LEESBURG&quot;,&quot;LOUDOUN&quot;,&quot;VA&quot;,&quot;US&quot;,39.092207,-77.591987
+</span><span class=""> 1151: &quot;&quot;,818,&quot;FERNDALE TERRACE NE&quot;,&quot;LEESBURG&quot;,&quot;LOUDOUN&quot;,&quot;VA&quot;,&quot;US&quot;,39.124843,-77.535445
+</span><span class=""> 1152: &quot;&quot;,,&quot;OATLANDS PLANTATION LN&quot;,&quot;OATLANDS&quot;,&quot;LOUDOUN&quot;,&quot;VA&quot;,&quot;US&quot;,39.04071,-77.61682
+</span><span class=""> 1153: &quot;&quot;,,&quot;PURCELLVILLE GATEWAY DR&quot;,&quot;PURCELLVILLE&quot;,&quot;LOUDOUN&quot;,&quot;VA&quot;,&quot;US&quot;,39.136193,-77.693198
+</span><span class=""> 1154: &quot;THE CAPITAL GRILLE RESTAURANT&quot;,1861,,&quot;MCLEAN&quot;,&quot;FAIRFAX&quot;,&quot;VA&quot;,&quot;US&quot;,38.915635,-77.22573
+</span><span class=""> 1155: &quot;&quot;,,&quot;&quot;,&quot;COLONIAL BEACH&quot;,&quot;WESTMORELAND&quot;,&quot;VA&quot;,&quot;US&quot;,38.25075,-76.9602533333333
+</span></pre>
+
+<script>
+function toggleTheme() {
+    const html = document.documentElement;
+    const current = html.getAttribute('data-theme');
+    const next = current === 'dark' ? 'light' : 'dark';
+    html.setAttribute('data-theme', next);
+    localStorage.setItem('theme', next);
+}
+
+(function() {
+    const saved = localStorage.getItem('theme');
+    if(saved) {
+        document.documentElement.setAttribute('data-theme', saved);
+    }
+})();
+
+document.addEventListener("mousemove", function(e) {
+	document.querySelectorAll(".lcsaj-tip-text, .cpd-tip-text").forEach(function(tip) {
+		tip.style.left = (e.clientX + 12) + "px";
+		tip.style.top  = (e.clientY + 12) + "px";
+	});
+});
+</script>
+</body>
+</html>
+	

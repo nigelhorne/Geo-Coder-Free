@@ -1,0 +1,1806 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>File: lib/Geo/Coder/Free/MaxMind.pm</title>
+<style>
+
+/* --------------------------------------------------
+   CSS Variables (Light Mode Default)
+-------------------------------------------------- */
+
+:root {
+    --bg: #ffffff;
+    --text: #000000;
+    --table-header: #333;
+    --table-header-text: #ffffff;
+
+    --survived-1: #f8d7da;
+    --survived-2: #f5b7b1;
+    --survived-3: #ec7063;
+
+    --killed: #d4edda;
+    --border: #cccccc;
+}
+
+/* --------------------------------------------------
+   Dark Mode Overrides
+-------------------------------------------------- */
+
+html[data-theme='dark'] {
+    --bg: #1e1e1e;
+    --text: #dddddd;
+    --table-header: #222;
+    --table-header-text: #ffffff;
+
+    --survived-1: #5c2b2e;
+    --survived-2: #7b2c2f;
+    --survived-3: #a93226;
+
+    --killed: #1e4620;
+    --border: #555;
+}
+
+/* --------------------------------------------------
+   Global Styles
+-------------------------------------------------- */
+
+body {
+	font-family: sans-serif;
+	background: var(--bg);
+	color: var(--text);
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+th {
+    background: var(--table-header);
+    color: var(--table-header-text);
+}
+
+.survived-1 { background-color: var(--survived-1); }
+.survived-2 { background-color: var(--survived-2); }
+.survived-3 { background-color: var(--survived-3); }
+
+.killed { background-color: var(--killed); }
+
+.legend {
+    border: 1px solid #ccc;
+    background: #fafafa;
+    padding: 10px;
+    margin: 15px 0;
+    font-size: 0.9em;
+}
+
+.legend pre {
+    background: #f4f4f4;
+    padding: 5px;
+}
+
+.legend-box {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    margin: 0 6px 0 20px;
+    vertical-align: middle;
+    border: 1px solid var(--border);
+}
+
+/* White box for non-mutated lines */
+.legend-box.none {
+	background-color: var(--bg);
+}
+
+/* --------------------------------------------------
+   Suggested Test Box Styling
+   Theme-aware and readable in light & dark modes
+-------------------------------------------------- */
+
+.suggested-test {
+    margin-top: 6px;
+    margin-bottom: 12px;
+
+    /* Use theme variables instead of hardcoded colors */
+    background: var(--bg);
+    color: var(--text);
+
+    padding: 8px;
+    border-radius: 4px;
+
+    /* Subtle border for visual separation */
+    border: 1px solid var(--border);
+}
+
+/* Label styling */
+.suggest-label {
+    font-weight: bold;
+    margin-bottom: 4px;
+}
+
+/* Ensure the test code block inherits readable colors */
+.suggested-test pre {
+    background: transparent;   /* Prevent nested dark blocks */
+    color: inherit;            /* Match theme text color */
+    margin: 0;
+    font-family: monospace;
+}
+
+pre { line-height: 1.4; }
+
+pre > details {
+    margin: 0.2em 0;
+}
+
+pre > details:first-child {
+    margin-top: 0;
+}
+
+pre > details:last-child {
+    margin-bottom: 0;
+}
+
+pre details,
+pre summary,
+pre ul,
+pre li {
+    white-space: normal;
+    margin: 0;
+    padding: 0;
+    line-height: 1.2;
+}
+
+.nav { margin-bottom: 1em; }
+
+.toggle {
+    float: right;
+    cursor: pointer;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+}
+
+/* Tooltip container */
+.tooltip {
+	position: relative;
+	cursor: help;
+}
+
+/* Tooltip bubble */
+.tooltip:hover::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    left: 0;
+    top: 100%;
+    background: var(--table-header);
+    color: var(--table-header-text);
+    padding: 6px 10px;
+    white-space: normal;
+    max-width: 300px;
+    min-width: 30ch;
+    font-size: 12px;
+    border-radius: 6px;
+    z-index: 1000;
+    margin-left: 10ch;   /* move tooltip ~10 characters to the right */
+}
+
+.mutant-details {
+	margin-left: 2em;
+	font-size: 0.9em;
+}
+
+/* Indent the list of mutations that displays when expanding by 8 characters */
+pre details.mutant-details ul {
+	padding-left: 8ch;
+	margin: 0.2em 0;
+}
+
+.mutant-details summary {
+	cursor: pointer;
+	font-weight: bold;
+}
+
+.lcsaj-dot {
+    color: #5555ff;
+    font-size: 10px;
+    margin-right: 3px;
+}
+
+.lcsaj-dot-uncovered {
+    color: #cc4444;
+    font-size: 10px;
+    margin-right: 3px;
+}
+
+.lcsaj-tip {
+	position: relative;
+	display: inline-block;
+}
+
+.lcsaj-tip .lcsaj-tip-text {
+	visibility: hidden;
+	background-color: #333;
+	color: #fff;
+	padding: 4px 8px;
+	border-radius: 4px;
+	font-size: 11px;
+	white-space: nowrap;
+	position: fixed;
+	z-index: 9999;
+	pointer-events: none;
+}
+
+.lcsaj-tip:hover .lcsaj-tip-text {
+	visibility: visible;
+}
+
+.cpd-dot {
+    color: #cc8800;
+    font-size: 10px;
+    margin-right: 3px;
+    cursor: help;
+    text-decoration: none;
+}
+a.cpd-dot { cursor: pointer; }
+a.cpd-dot:hover { color: #ff8800; }
+
+.cpd-tip {
+    position: relative;
+    display: inline-block;
+}
+
+.cpd-tip .cpd-tip-text {
+    visibility: hidden;
+    background-color: #333;
+    color: #fff;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    white-space: nowrap;
+    position: fixed;
+    z-index: 9999;
+    pointer-events: none;
+}
+
+.cpd-tip:hover .cpd-tip-text {
+    visibility: visible;
+}
+
+/* CPD drill-down page styles */
+.dup-line { background-color: #fff3cd; display: block; }
+.dup-line:hover { background-color: #ffe082; }
+.intra-dot { color: #9944cc; margin-right: 4px; cursor: help; text-decoration: none; }
+a.intra-dot { cursor: pointer; }
+a.intra-dot:hover { color: #7700bb; }
+.cpd-legend {
+    background: #fff3cd;
+    border: 1px solid #ffc107;
+    border-radius: 4px;
+    display: inline-block;
+    padding: 6px 10px;
+    margin-bottom: 1em;
+    font-size: 0.9em;
+}
+
+</style>
+</head>
+<body>
+<button class="toggle" onclick="toggleTheme()">🌙 Toggle Theme</button>
+<h1>lib/Geo/Coder/Free/MaxMind.pm</h1>
+<div class="nav"><a href="Provenance.pm.html">⬅ Previous</a> <a href="../../../../../index.html">Index</a>
+ <a href="Utils.pm.html">Next ➡</a></div><p><em>2 killed mutant(s) made the tests hang and were stopped by --timeout.</em></p>
+<div class='summary'>
+<strong>Structural Coverage (Approximate)</strong><p>
+TER1 (Statement): 57.06%<br>
+TER2 (Branch): 39.25%<br>
+TER3 (LCSAJ): 100.0% (26/26)<br>
+Approximate LCSAJ segments: 215<br>
+</div>
+
+    <div class="legend">
+        <h3>LCSAJ Legend</h3>
+
+        <p>
+        <span class="lcsaj-dot">●</span>
+        <b>Covered</b> — this LCSAJ path was executed during testing.
+        </p>
+
+        <p>
+        <span class="lcsaj-dot-uncovered">●</span>
+        <b>Not covered</b> — this LCSAJ path was never executed. These are the paths to focus on.
+        </p>
+
+        <p>
+        Multiple dots on a line indicate that multiple control-flow paths begin at that line.
+        Hovering over any dot shows:
+        </p>
+
+        <pre>
+        start → end → jump
+        </pre>
+
+        <ul>
+        <li><b>start</b> – first line of the linear sequence</li>
+        <li><b>end</b> – last line before control flow changes</li>
+        <li><b>jump</b> – line execution jumps to next</li>
+        </ul>
+
+        <p>
+        Uncovered paths show <b>[NOT COVERED]</b> in the tooltip.
+	</p>
+    </div>
+
+		<div class="legend">
+			<h3>Mutant Testing Legend</h3>
+			<span class="legend-box survived-1"></span> Survived (tests missed this)
+			<span class="legend-box killed"></span> Killed (tests detected this)
+			<span class="legend-box none"></span> No mutation
+		</div>
+	<pre>
+<span class="">    1: package Geo::Coder::Free::MaxMind;
+</span><span class="">    2: 
+</span><span class="">    3: # sqlite3 cities.sql
+</span><span class="">    4: #	select * from cities where City like &#39;%north shields%&#39;;
+</span><span class="">    5: # - note &#39;J5&#39;
+</span><span class="">    6: # grep &#39;GB.ENG.J5&#39; admin2.db
+</span><span class="">    7: 
+</span><span class="">    8: # FIXME: If you search for something like &quot;Sheppy, Kent, England&quot; in list
+</span><span class="">    9: #	context, it returns them all.  That&#39;s a lot! Should limit to, say
+</span><span class="">   10: #	10 results (that number should be tuneable, and be a LIMIT in DB.pm)
+</span><span class="">   11: #	And as the correct spelling in Sheppey, arguably it should return nothing
+</span><span class="">   12: 
+</span><span class="">   13: use strict;
+</span><span class="">   14: use warnings;
+</span><span class="">   15: use autodie qw(:all);
+</span><span class="">   16: 
+</span><span class="">   17: use Geo::Coder::Free::MissCache;
+</span><span class="">   18: use Geo::Coder::Free::DB::MaxMind::admin1;
+</span><span class="">   19: use Geo::Coder::Free::DB::MaxMind::admin2;
+</span><span class="">   20: use Geo::Coder::Free::DB::MaxMind::cities;
+</span><span class="">   21: use Geo::Coder::Free::Provenance qw(GEOCODER);
+</span><span class="">   22: use Geo::Location::Predicate qw(_valid_location);
+</span><span class="">   23: use Geo::Location::Point;
+</span><span class="">   24: use Module::Info;
+</span><span class="">   25: use Carp;
+</span><span class="">   26: use File::Spec;
+</span><span class="">   27: use Params::Get;
+</span><span class="">   28: use Locale::CA;
+</span><span class="">   29: use Locale::US;
+</span><span class="">   30: use CHI;
+</span><span class="">   31: use Locale::Country;
+</span><span class="">   32: use Scalar::Util;
+</span><span class="">   33: # Imported functions are not methods: without this, $obj-&gt;croak() and the like
+</span><span class="">   34: # would resolve.  _valid_location is kept: t/edge_cases.t
+</span><span class="">   35: # checks that this package holds the rule itself.
+</span><span class="">   36: use namespace::clean -except =&gt; [qw(_valid_location)];
+</span><span class="">   37: 
+</span><span class="">   38: our %admin1cache;
+</span><span class="">   39: our %admin2cache;     # name -&gt; region code (e.g. &#39;Kent&#39; -&gt; &#39;P5&#39;)
+</span><span class="">   40: our %admin2cache_rev; # region code -&gt; name (inverse; avoids O(N) scan in _prepare)
+</span><span class="">   41: 
+</span><span class="">   42: # Lazily-initialised Locale singletons - constructing Locale::US / Locale::CA
+</span><span class="">   43: # on every geocode call for US/Canadian addresses was the top object-churn
+</span><span class="">   44: # hotspot.  These are module-level my-variables (not exported) so they survive
+</span><span class="">   45: # across object instances and avoid the construction cost after the first call.
+</span><span class="">   46: my $_locale_us;
+</span><span class="">   47: my $_locale_ca;
+</span><span class="">   48: 
+</span><span class="">   49: sub _prepare;
+</span><span class="">   50: 
+</span><span class="">   51: # Some locations aren&#39;t found because of inconsistencies in the way things are stored - these are some values I know
+</span><span class="">   52: # FIXME: Should be in a configuration file
+</span><span class="">   53: my %known_locations = (
+</span><span class="">   54: 	&#39;Newport Pagnell, Buckinghamshire, England&#39; =&gt; {
+</span><span class="">   55: 		&#39;latitude&#39; =&gt; 52.08675,
+</span><span class="">   56: 		&#39;longitude&#39; =&gt; -0.72270
+</span><span class="">   57: 	},
+</span><span class="">   58: );
+</span><span class="">   59: 
+</span><span class="">   60: =head1 NAME
+</span><span class="">   61: 
+</span><span class="">   62: Geo::Coder::Free::MaxMind - Provides a geocoding functionality using the MaxMind and GeoNames databases
+</span><span class="">   63: 
+</span><span class="">   64: =head1 VERSION
+</span><span class="">   65: 
+</span><span class="">   66: Version 0.52
+</span><span class="">   67: 
+</span><span class="">   68: =cut
+</span><span class="">   69: 
+</span><span class="">   70: our $VERSION = &#39;0.52&#39;;
+</span><span class="">   71: 
+</span><span class="">   72: =head1 SYNOPSIS
+</span><span class="">   73: 
+</span><span class="">   74:     use Geo::Coder::Free::MaxMind;
+</span><span class="">   75: 
+</span><span class="">   76:     my $geocoder = Geo::Coder::Free::MaxMind-&gt;new();
+</span><span class="">   77:     my $location = $geocoder-&gt;geocode(location =&gt; &#39;Ramsgate, Kent, UK&#39;);
+</span><span class="">   78: 
+</span><span class="">   79: =head1 DESCRIPTION
+</span><span class="">   80: 
+</span><span class="">   81: Geo::Coder::Free::MaxMind provides an interface to free databases.
+</span><span class="">   82: 
+</span><span class="">   83: Refer to the source URL for licencing information for these files:
+</span><span class="">   84: cities.csv is from L&lt;https://www.maxmind.com/en/free-world-cities-database&gt;;
+</span><span class="">   85: admin1.db is from L&lt;http://download.geonames.org/export/dump/admin1CodesASCII.txt&gt;;
+</span><span class="">   86: admin2.db is from L&lt;http://download.geonames.org/export/dump/admin2Codes.txt&gt;;
+</span><span class="">   87: 
+</span><span class="">   88: See also L&lt;http://download.geonames.org/export/dump/allCountries.zip&gt;
+</span><span class="">   89: 
+</span><span class="">   90: To significantly speed this up,
+</span><span class="">   91: gunzip cities.csv and run it through the db2sql script to create an SQLite file.
+</span><span class="">   92: 
+</span><span class="">   93: =head1 METHODS
+</span><span class="">   94: 
+</span><span class="">   95: =head2 new
+</span><span class="">   96: 
+</span><span class="">   97:     $geocoder = Geo::Coder::Free::MaxMind-&gt;new();
+</span><span class="">   98: 
+</span><span class="">   99: Takes one optional parameter, directory,
+</span><span class="">  100: which tells the library where to find the files admin1db, admin2.db and cities.[sql|csv.gz].
+</span><span class="">  101: If that parameter isn&#39;t given, the module will attempt to find the databases, but that can&#39;t be guaranteed
+</span><span class="">  102: 
+</span><span class="">  103: There are 3 levels to the Maxmind database.
+</span><span class="">  104: Here&#39;s the method to find the location of Sittingbourne, Kent, England:
+</span><span class="">  105: 1) admin1.db contains admin areas such as counties, states and provinces
+</span><span class="">  106:    A typical line is:
+</span><span class="">  107:      US.MD	Maryland	Maryland	4361885
+</span><span class="">  108:    So a look-up of &#39;Maryland&#39; will get the concatenated code &#39;US.MD&#39;
+</span><span class="">  109:    Note that GB has England, Scotland and Wales at this level, not the counties
+</span><span class="">  110:      GB.ENG	England	England	6269131
+</span><span class="">  111:    So a look-up of England will give the concatenated code of GB.ENG for use in admin2.db
+</span><span class="">  112: 2) admin2.db contains admin areas drilled down from the admin1 database such as US counties
+</span><span class="">  113:    Note that GB has counties
+</span><span class="">  114:    A typical line is:
+</span><span class="">  115:     GB.ENG.G5	Kent	Kent	3333158
+</span><span class="">  116:    So a look-up of &#39;Kent&#39; with a concatenated code to start with &#39;GB.ENG&#39; will code the region G5 for use in cities.sql
+</span><span class="">  117: 3) cities.sql contains the latitude and longitude of the place we want, so a search for &#39;sittingbourne&#39; in the
+</span><span class="">  118:    region &#39;g5&#39; will give
+</span><span class="">  119:      gb,sittingbourne,Sittingbourne,G5,41148,51.333333,.75
+</span><span class="">  120: 
+</span><span class="">  121: The admin2.db is far from comprehensive, see Makefile.PL for some entries that are added manually.
+</span><span class="">  122: 
+</span><span class="">  123: Called on an object, it returns a shallow copy with the arguments merged in.
+</span><span class="">  124: It croaks if the directory doesn&#39;t exist.  Other arguments are passed to
+</span><span class="">  125: L&lt;Database::Abstraction&gt;.
+</span><span class="">  126: 
+</span><span class="">  127: =head3 API SPECIFICATION
+</span><span class="">  128: 
+</span><span class="">  129: =head4 input
+</span><span class="">  130: 
+</span><span class="">  131:     # Input schema (Params::Validate::Strict)
+</span><span class="">  132:     directory =&gt; { type =&gt; &#39;string&#39;, optional =&gt; 1 }                           # holds databases/; defaults to beside this module
+</span><span class="">  133:     cache     =&gt; { type =&gt; &#39;object&#39;, optional =&gt; 1, can =&gt; [&#39;get&#39;, &#39;set&#39;] }   # CHI-compatible; defaults to a global memory cache
+</span><span class="">  134: 
+</span><span class="">  135: C&lt;directory&gt; must be an existing directory: one that does not exist, or a file,
+</span><span class="">  136: croaks C&lt;directory ... doesn&#39;t exist&gt;.
+</span><span class="">  137: 
+</span><span class="">  138: =head4 output
+</span><span class="">  139: 
+</span><span class="">  140:     # Output schema (Return::Set)
+</span><span class="">  141:     { type =&gt; &#39;object&#39;, isa =&gt; &#39;Geo::Coder::Free::MaxMind&#39; }
+</span><span class="">  142: 
+</span><span class="">  143: =cut
+</span><span class="">  144: 
+</span><span class="">  145: sub new
+</span><span class="">  146: {
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">147 → 152 → 164</span></span>  147: 	my $class = shift;
+</span><span class="">  148: 
+</span><span class="">  149: 	# Handle hash or hashref arguments
+</span><span class="">  150: 	my $args = Params::Get::get_params(undef, @_);
+</span><span class="">  151: 
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  152: 	if(!defined($class)) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_152_2: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  153: 		# Geo::Coder::Free::Local-&gt;new not Geo::Coder::Free::Local::new
+</span><span class="">  154: 		# carp(__PACKAGE__, &#39; use -&gt;new() not ::new() to instantiate&#39;);
+</span><span class="">  155: 		# return;
+</span><span class="">  156: 
+</span><span class="">  157: 		# FIXME: this only works when no arguments are given
+</span><span class="">  158: 		$class = __PACKAGE__;
+</span><span class="">  159: 	} elsif(Scalar::Util::blessed($class)) {
+</span><span class="">  160: 		# If $class is an object, clone it with new arguments
+</span><span class="survived-2 tooltip" data-tooltip="Boolean logic mutation survived. Add tests covering both true and false paths. Return value mutation survived. Add tests asserting exact return values.">  161: 		return bless { %{$class}, %{$args} }, ref($class);
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
+					<ul>
+				<li><b>BOOL_NEGATE_161_3: Negate boolean return expression</b><br>MEDIUM: Add tests asserting both true and false outcomes
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boolean branch test suggestion
+ok( !func(INPUT), &#39;Verify boolean branch behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>RETURN_UNDEF_161_3: Replace return expression with undef</b><br>LOW: Mutation survived, but impact may be minor
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Return value assertion
+is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class="">  162: 	}
+</span><span class="">  163: 
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">164 → 167 → 171</span></span>  164: 	my $directory = $args-&gt;{&#39;directory&#39;} || Module::Info-&gt;new_from_loaded(__PACKAGE__)-&gt;file();
+</span><span class="">  165: 	$directory =~ s/\.pm$//;
+</span><span class="">  166: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  167: 	if(!-d $directory) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  168: 		Carp::croak(__PACKAGE__, &quot;: directory $directory doesn&#39;t exist&quot;);
+</span><span class="">  169: 	}
+</span><span class="">  170: 
+</span><span class="">  171: 	Database::Abstraction::init({
+</span><span class="">  172: 		cache_duration =&gt; &#39;1 day&#39;,
+</span><span class="">  173: 		%{$args},
+</span><span class="">  174: 		directory =&gt; File::Spec-&gt;catfile($directory, &#39;databases&#39;),
+</span><span class="">  175: 		cache =&gt; $args-&gt;{&#39;cache&#39;} || CHI-&gt;new(driver =&gt; &#39;Memory&#39;, global =&gt; 1)
+</span><span class="">  176: 	});
+</span><span class="">  177: 
+</span><span class="">  178: 	# Return the blessed object.  The directory is kept so that misses can be
+</span><span class="">  179: 	# remembered per data set: two installs, or two directories, do not share
+</span><span class="">  180: 	# an answer.
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  181: 	return bless {
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  182: 		cache =&gt; $args-&gt;{&#39;cache&#39;} || CHI-&gt;new(driver =&gt; &#39;Memory&#39;, global =&gt; 1),
+</span><span class="">  183: 		directory =&gt; $directory,
+</span><span class="">  184: 	}, $class;
+</span><span class="">  185: }
+</span><span class="">  186: 
+</span><span class="">  187: =head2 reads
+</span><span class="">  188: 
+</span><span class="">  189:     my $count = $geocoder-&gt;reads();
+</span><span class="">  190: 
+</span><span class="">  191: How many times this backend has read its databases since the object was
+</span><span class="">  192: created - a query on cities, admin1 or admin2.  A lookup answered without
+</span><span class="">  193: reading anything - from the result cache, or from a hand-curated
+</span><span class="">  194: C&lt;%known_locations&gt; entry - does not increase it.  C&lt;geocode_many()&gt; takes the
+</span><span class="">  195: count before and after a value to tell a lookup that cost a read from one that
+</span><span class="">  196: was answered from a cache.
+</span><span class="">  197: 
+</span><span class="">  198: =head3 API SPECIFICATION
+</span><span class="">  199: 
+</span><span class="">  200: =head4 input
+</span><span class="">  201: 
+</span><span class="">  202:     # Input schema (Params::Validate::Strict)
+</span><span class="">  203:     # none
+</span><span class="">  204: 
+</span><span class="">  205: =head4 output
+</span><span class="">  206: 
+</span><span class="">  207:     # Output schema (Return::Set)
+</span><span class="">  208:     { type =&gt; &#39;integer&#39;, min =&gt; 0 }   # 0 for a new object
+</span><span class="">  209: 
+</span><span class="">  210: =cut
+</span><span class="">  211: 
+</span><span class="">  212: sub reads {
+</span><span class="">  213: 	my $self = shift;
+</span><span class="">  214: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  215: 	return $self-&gt;{&#39;reads&#39;} // 0;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  216: }
+</span><span class="">  217: 
+</span><span class="">  218: sub _read {
+</span><span class="">  219: 	my $self = shift;
+</span><span class="">  220: 
+</span><span class="">  221: 	$self-&gt;{&#39;reads&#39;}++;
+</span><span class="">  222: 	return;
+</span><span class="">  223: }
+</span><span class="">  224: 
+</span><span class="">  225: =head2 geocode
+</span><span class="">  226: 
+</span><span class="">  227:     $location = $geocoder-&gt;geocode(location =&gt; $location);
+</span><span class="">  228: 
+</span><span class="">  229:     print &#39;Latitude: &#39;, $location-&gt;lat(), &quot;\n&quot;;
+</span><span class="">  230:     print &#39;Longitude: &#39;, $location-&gt;long(), &quot;\n&quot;;
+</span><span class="">  231: 
+</span><span class="">  232:     # TODO:
+</span><span class="">  233:     # @locations = $geocoder-&gt;geocode(&#39;Portland, USA&#39;);
+</span><span class="">  234:     # diag &#39;There are Portlands in &#39;, join (&#39;, &#39;, map { $_-&gt;{&#39;state&#39;} } @locations);
+</span><span class="">  235: 
+</span><span class="">  236:     # This will return one place in New Brunwsick, not them all
+</span><span class="">  237:     # TODO: Arguably it should get them all from the database (or at least say the first 100) and return the central location
+</span><span class="">  238:     my @locations = $geocoder-&gt;geocode({ location =&gt; &#39;New Brunswick, Canada&#39; });
+</span><span class="">  239:     die if(scalar(@locations) != 1);
+</span><span class="">  240: 
+</span><span class="">  241: =head3 provenance
+</span><span class="">  242: 
+</span><span class="">  243: Every result carries C&lt;geocoder&gt;, C&lt;database&gt;, C&lt;confidence&gt; and C&lt;accuracy&gt;
+</span><span class="">  244: (section 2.1 of F&lt;BI-Phase6-Dependency-Specs.md&gt;).  This backend reports
+</span><span class="">  245: C&lt;database&gt; as C&lt;MaxMind&gt;.  C&lt;accuracy&gt; is C&lt;city&gt; when the row was chosen by
+</span><span class="">  246: city name, C&lt;region&gt; when the lookup named only a region or a country - the row
+</span><span class="">  247: is then the first match in that region, not a city the caller asked for - and
+</span><span class="">  248: C&lt;locality&gt; for a hand-curated C&lt;%known_locations&gt; entry, whose coordinate is a
+</span><span class="">  249: town&#39;s.
+</span><span class="">  250: 
+</span><span class="">  251: =head3 API SPECIFICATION
+</span><span class="">  252: 
+</span><span class="">  253: =head4 input
+</span><span class="">  254: 
+</span><span class="">  255:     # Input schema (Params::Validate::Strict) - also accepts a hashref or a bare location string
+</span><span class="">  256:     location =&gt; { type =&gt; &#39;string&#39; }                 # must contain a comma unless region is given
+</span><span class="">  257:     region   =&gt; { type =&gt; &#39;string&#39;, optional =&gt; 1 }  # ISO 3166-1 alpha-2 country code hint
+</span><span class="">  258: 
+</span><span class="">  259: =head4 output
+</span><span class="">  260: 
+</span><span class="">  261:     # Output schema (Return::Set)
+</span><span class="">  262:     { type =&gt; &#39;object&#39;, isa =&gt; &#39;Geo::Location::Point&#39;, optional =&gt; 1 }   # at most one, in any context
+</span><span class="">  263: 
+</span><span class="">  264: Returns nothing when the location has no comma and no region is given, when it
+</span><span class="">  265: is not found, or when it was already remembered as a miss.  It croaks on a
+</span><span class="">  266: missing location, on a reference other than a hashref, and on a location that
+</span><span class="">  267: fails L&lt;Geo::Location::Predicate&gt;&#39;s rule, such as one made only of digits.
+</span><span class="">  268: 
+</span><span class="">  269: The domain of C&lt;location&gt;:
+</span><span class="">  270: 
+</span><span class="">  271: =over 4
+</span><span class="">  272: 
+</span><span class="">  273: =item * Any characters are accepted, and a hand-curated location is answered
+</span><span class="">  274: without a read.
+</span><span class="">  275: 
+</span><span class="">  276: =item * With no comma and no C&lt;region&gt;, nothing is found and nothing is read,
+</span><span class="">  277: whatever its characters.
+</span><span class="">  278: 
+</span><span class="">  279: =item * C&lt;undef&gt;, C&lt;&#39;&#39;&gt;, C&lt;&#39;0&#39;&gt;, an empty hashref or no arguments croak
+</span><span class="">  280: C&lt;Usage: geocode(location =E&lt;gt&gt; $location)&gt;.  Digits alone croak
+</span><span class="">  281: C&lt;invalid input to geocode()&gt;.  A reference other than a hashref croaks
+</span><span class="">  282: C&lt;Usage: ...::geocode(...)&gt;.
+</span><span class="">  283: 
+</span><span class="">  284: =back
+</span><span class="">  285: 
+</span><span class="">  286: =cut
+</span><span class="">  287: 
+</span><span class="">  288: sub geocode {
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">289 → 293 → 316</span></span>  289: 	my $self = shift;
+</span><span class="">  290: 	my %params;
+</span><span class="">  291: 
+</span><span class="">  292: 	# Try hard to support whatever API that the user wants to use
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  293: 	if(!ref($self)) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  294: 		if(scalar(@_)) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_294_3: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  295: 			return(__PACKAGE__-&gt;new()-&gt;geocode(@_));
+</span><span class="">  296: 		} elsif(!defined($self)) {
+</span><span class="">  297: 			# Geo::Coder::Free-&gt;geocode()
+</span><span class="">  298: 			Carp::croak(&#39;Usage: &#39;, __PACKAGE__, &#39;::geocode(location =&gt; $location|scantext =&gt; $text)&#39;);
+</span><span class="">  299: 		} elsif($self eq __PACKAGE__) {
+</span><span class="">  300: 			Carp::croak(&quot;Usage: $self&quot;, &#39;::geocode(location =&gt; $location|scantext =&gt; $text)&#39;);
+</span><span class="">  301: 		}
+</span><span class="">  302: 		return(__PACKAGE__-&gt;new()-&gt;geocode($self));
+</span><span class="">  303: 	} elsif(ref($self) eq &#39;HASH&#39;) {
+</span><span class="">  304: 		return(__PACKAGE__-&gt;new()-&gt;geocode($self));
+</span><span class="">  305: 	} elsif(ref($_[0]) eq &#39;HASH&#39;) {
+</span><span class="">  306: 		%params = %{$_[0]};
+</span><span class="">  307: 	# } elsif(ref($_[0]) &amp;&amp; (ref($_[0] !~ /::/))) {
+</span><span class="">  308: 	} elsif(ref($_[0])) {
+</span><span class="">  309: 		Carp::croak(&#39;Usage: &#39;, __PACKAGE__, &#39;::geocode(location =&gt; $location|scantext =&gt; $text)&#39;);
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  310: 	} elsif(scalar(@_) &amp;&amp; (scalar(@_) % 2 == 0)) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  311: 		%params = @_;
+</span><span class="">  312: 	} else {
+</span><span class="">  313: 		$params{&#39;location&#39;} = shift;
+</span><span class="">  314: 	}
+</span><span class="">  315: 
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">316 → 322 → 326</span></span>  316: 	my $location = $params{location}
+</span><span class="">  317: 		or Carp::croak(&#39;Usage: geocode(location =&gt; $location)&#39;);
+</span><span class="">  318: 
+</span><span class="">  319: 	# Fail when the input is just a set of numbers.  The rule is the one
+</span><span class="">  320: 	# Geo::Location::Predicate defines and the facade applies too, so what this
+</span><span class="">  321: 	# backend refuses cannot drift away from what valid_location() answers.
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  322: 	if(!_valid_location($location)) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  323: 		Carp::croak(&#39;Usage: &#39;, __PACKAGE__, &quot;: invalid input to geocode(), $location&quot;);
+</span><span class="">  324: 	}
+</span><span class="">  325: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">326 → 326 → 330</span></span>  326: 	if($location =~ /^(.+),\s*Washington\s*DC,(.+)$/) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  327: 		$location = &quot;$1, Washington, DC, $2&quot;;
+</span><span class="">  328: 	}
+</span><span class="">  329: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">330 → 330 → 347</span></span>  330: 	if(my $rc = $known_locations{$location}) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  331: 		# return $known_locations{$location};
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  332: 		return Geo::Location::Point-&gt;new({
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  333: 			&#39;lat&#39; =&gt; $rc-&gt;{&#39;latitude&#39;},
+</span><span class="">  334: 			&#39;long&#39; =&gt; $rc-&gt;{&#39;longitude&#39;},
+</span><span class="">  335: 			&#39;lon&#39; =&gt; $rc-&gt;{&#39;longitude&#39;},
+</span><span class="">  336: 			&#39;lng&#39; =&gt; $rc-&gt;{&#39;longitude&#39;},
+</span><span class="">  337: 			&#39;location&#39; =&gt; $location,
+</span><span class="">  338: 			&#39;geocoder&#39; =&gt; GEOCODER,
+</span><span class="">  339: 			&#39;database&#39; =&gt; &#39;MaxMind&#39;,
+</span><span class="">  340: 			# A hand-curated entry: the string matched it exactly, and the
+</span><span class="">  341: 			# coordinate it carries is a town&#39;s, not an address&#39;s.
+</span><span class="">  342: 			&#39;confidence&#39; =&gt; 1.0,
+</span><span class="">  343: 			&#39;accuracy&#39; =&gt; &#39;locality&#39;
+</span><span class="">  344: 		});
+</span><span class="">  345: 	}
+</span><span class="">  346: 
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">347 → 369 → 419</span></span>  347: 	return unless(($location =~ /,/) || $params{&#39;region&#39;});	# Not well formed, or an attempt to find the location of an entire country
+</span><span class="">  348: 
+</span><span class="">  349: 	# Check cache first
+</span><span class="">  350: 	# A cache that has failed says nothing about the data: read the database instead
+</span><span class="">  351: 	my $cached_result = do { local $@; eval { $self-&gt;{&#39;cache&#39;}-&gt;get($location) } };
+</span><span class="survived-2 tooltip" data-tooltip="Return value mutation survived. Add tests asserting exact return values. Boolean logic mutation survived. Add tests covering both true and false paths.">  352: 	return $cached_result if($cached_result);
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
+					<ul>
+				<li><b>BOOL_NEGATE_352_2: Negate boolean return expression</b><br>MEDIUM: Add tests asserting both true and false outcomes
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boolean branch test suggestion
+ok( !func(INPUT), &#39;Verify boolean branch behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>RETURN_UNDEF_352_2: Replace return expression with undef</b><br>LOW: Mutation survived, but impact may be minor
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Return value assertion
+is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class="">  353: 
+</span><span class="">  354: 	# A miss is remembered for the whole process.  The key is the location as
+</span><span class="">  355: 	# given (it is rewritten below into its component parts) together with the
+</span><span class="">  356: 	# region hint, which is part of what the lookup asks: a bare town name in
+</span><span class="">  357: 	# one region can be found where the same name in another is not.
+</span><span class="">  358: 	my $miss_scope = Geo::Coder::Free::MissCache-&gt;scope_for(&#39;MaxMind&#39;, $self-&gt;{&#39;directory&#39;} // &#39;&#39;);
+</span><span class="">  359: 	my $miss_key = join(&quot;\0&quot;, $location, $params{&#39;region&#39;} // &#39;&#39;);
+</span><span class="">  360: 	return if Geo::Coder::Free::MissCache-&gt;missed($miss_scope, $miss_key);
+</span><span class="">  361: 
+</span><span class="">  362: 	my $county;
+</span><span class="">  363: 	my $state;
+</span><span class="">  364: 	my $country;
+</span><span class="">  365: 	my $country_code;
+</span><span class="">  366: 	my $concatenated_codes;
+</span><span class="">  367: 	my $region_only;
+</span><span class="">  368: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  369: 	if($location =~ /^([\w\s\-]+),([\w\s]+),([\w\s]+)?$/) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  370: 		# Turn &#39;Ramsgate, Kent, UK&#39; into &#39;Ramsgate&#39;
+</span><span class="">  371: 		$location = $1;
+</span><span class="">  372: 		$county = $2;
+</span><span class="">  373: 		$country = $3;
+</span><span class="">  374: 		$location =~ s/\-/ /g;
+</span><span class="">  375: 		$county =~ s/^\s//g;
+</span><span class="">  376: 		$county =~ s/\s$//g;
+</span><span class="">  377: 		$country =~ s/^\s//g;
+</span><span class="">  378: 		$country =~ s/\s$//g;
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  379: 		if($location =~ /^St\.? (.+)/) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_379_3: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  380: 			$location = &quot;Saint $1&quot;;
+</span><span class="">  381: 		}
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  382: 		if(($country =~ /^(Canada|United States|USA|US)$/)) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_382_3: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  383: 			$state = $county;
+</span><span class="">  384: 			$county = undef;
+</span><span class="">  385: 		}
+</span><span class="">  386: 	} elsif($location =~ /^([\w\s\-]+),([\w\s]+),([\w\s]+),\s*(Canada|United States|USA|US)?$/) {
+</span><span class="">  387: 		$location = $1;
+</span><span class="">  388: 		$county = $2;
+</span><span class="">  389: 		$state = $3;
+</span><span class="">  390: 		$country = $4;
+</span><span class="">  391: 		$county =~ s/^\s//g;
+</span><span class="">  392: 		$county =~ s/\s$//g;
+</span><span class="">  393: 		$state =~ s/^\s//g;
+</span><span class="">  394: 		$state =~ s/\s$//g;
+</span><span class="">  395: 		# $country =~ s/^\s//g;
+</span><span class="">  396: 		$country =~ s/\s$//g;
+</span><span class="">  397: 	} elsif($location =~ /^[\w\s-],[\w\s-]/) {
+</span><span class="">  398: 		Carp::carp(__PACKAGE__, &quot;: can&#39;t parse and handle $location&quot;);
+</span><span class="">  399: 		Geo::Coder::Free::MissCache-&gt;remember($miss_scope, $miss_key);
+</span><span class="">  400: 		return;
+</span><span class="">  401: 	} elsif(($location =~ /^[\w\s-]+$/) &amp;&amp; (my $region = $params{&#39;region&#39;})) {
+</span><span class="">  402: 		$location =~ s/^\s//g;
+</span><span class="">  403: 		$location =~ s/\s$//g;
+</span><span class="">  404: 		$country = uc($region);
+</span><span class="">  405: 	} elsif($location =~ /^([\w\s-]+),\s*(\w+)$/) {
+</span><span class="">  406: 		# e.g. a county in the UK or a state in the US
+</span><span class="">  407: 		$county = $1;
+</span><span class="">  408: 		$country = $2;
+</span><span class="">  409: 		$county =~ s/^\s//g;
+</span><span class="">  410: 		$county =~ s/\s$//g;
+</span><span class="">  411: 		# $country =~ s/^\s//g;
+</span><span class="">  412: 		$country =~ s/\s$//g;
+</span><span class="">  413: 		$region_only = 1;	# Will only return one match, not every match in the region
+</span><span class="">  414: 	} else {
+</span><span class="">  415: 		# Carp::croak(__PACKAGE__, &#39; only supports towns, not full addresses&#39;);
+</span><span class="">  416: 		Geo::Coder::Free::MissCache-&gt;remember($miss_scope, $miss_key);
+</span><span class="">  417: 		return;
+</span><span class="">  418: 	}
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">419 → 420 → 465</span></span>  419: 	my $countrycode;
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  420: 	if($country) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  421: 		if(defined($country) &amp;&amp; (($country eq &#39;UK&#39;) || ($country eq &#39;United Kingdom&#39;) || ($country eq &#39;England&#39;))) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  422: 			$country = &#39;Great Britain&#39;;
+</span><span class="">  423: 			$concatenated_codes = &#39;GB&#39;;
+</span><span class="">  424: 		}
+</span><span class="">  425: 		$countrycode = country2code($country);
+</span><span class="">  426: 		# if($county &amp;&amp; $countrycode) {
+</span><span class="">  427: 		# }
+</span><span class="">  428: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  429: 		if($state &amp;&amp; $admin1cache{$state}) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  430: 			$concatenated_codes = $admin1cache{$state};
+</span><span class="">  431: 		} elsif($admin1cache{$country} &amp;&amp; !defined($state)) {
+</span><span class="">  432: 			$concatenated_codes = $admin1cache{$country};
+</span><span class="">  433: 		} else {
+</span><span class="">  434: 			$self-&gt;{&#39;admin1&#39;} //= Geo::Coder::Free::DB::MaxMind::admin1-&gt;new(no_entry =&gt; 1) or Carp::croak(&quot;Can&#39;t open the admin1 database&quot;);
+</span><span class="">  435: 
+</span><span class="">  436: 			$self-&gt;_read();
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  437: 			if(my $admin1 = $self-&gt;{&#39;admin1&#39;}-&gt;fetchrow_hashref(asciiname =&gt; $country)) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  438: 				$concatenated_codes = $admin1-&gt;{&#39;concatenated_codes&#39;};
+</span><span class="">  439: 				$admin1cache{$country} = $concatenated_codes;
+</span><span class="">  440: 			} elsif($state) {
+</span><span class="">  441: 				$concatenated_codes = uc($countrycode);
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  442: 				if($state =~ /^[A-Z]{2}$/) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_442_5: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  443: 					$concatenated_codes .= &quot;.$state&quot;;
+</span><span class="">  444: 				} else {
+</span><span class="">  445: 					$country_code = $concatenated_codes;
+</span><span class="">  446: 					$self-&gt;_read();
+</span><span class="">  447: 					my @admin1s = @{$self-&gt;{&#39;admin1&#39;}-&gt;selectall_hashref(asciiname =&gt; $state) || []};
+</span><span class="">  448: 					foreach my $admin1(@admin1s) {
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  449: 						if($admin1-&gt;{&#39;concatenated_codes&#39;} =~ /^\Q$concatenated_codes\E\./i) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_449_7: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  450: 							$concatenated_codes = $admin1-&gt;{&#39;concatenated_codes&#39;};
+</span><span class="">  451: 							last;
+</span><span class="">  452: 						}
+</span><span class="">  453: 					}
+</span><span class="">  454: 				}
+</span><span class="">  455: 				$admin1cache{$state} = $concatenated_codes;
+</span><span class="">  456: 			} elsif($countrycode) {
+</span><span class="">  457: 				$concatenated_codes = uc($countrycode);
+</span><span class="">  458: 				$admin1cache{$country} = $concatenated_codes;
+</span><span class="">  459: 			} elsif(Locale::Country::code2country($country)) {
+</span><span class="">  460: 				$concatenated_codes = uc($country);
+</span><span class="">  461: 				$admin1cache{$country} = $concatenated_codes;
+</span><span class="">  462: 			}
+</span><span class="">  463: 		}
+</span><span class="">  464: 	}
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">465 → 465 → 470</span></span>  465: 	if(!defined($concatenated_codes)) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  466: 		Geo::Coder::Free::MissCache-&gt;remember($miss_scope, $miss_key);
+</span><span class="">  467: 		return;
+</span><span class="">  468: 	}
+</span><span class="">  469: 
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">470 → 473 → 494</span></span>  470: 	my @admin2s;
+</span><span class="">  471: 	my $region;
+</span><span class="">  472: 	my @regions;
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  473: 	if($country =~ /^(United States|USA|US)$/) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_473_2: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="survived-3 tooltip" data-tooltip="Boundary mutation survived. Add tests around edge values (e.g. min, max, off-by-one). Mutation survived. Add targeted tests to validate this branch.">  474: 		if($county &amp;&amp; (length($county) &gt; 2)) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 4, Killed: 0, Survived: 4)</summary>
+					<ul>
+				<li><b>NUM_BOUNDARY_474_34_&lt;: Numeric boundary flip &gt; to &lt;</b><br>HIGH: Likely missing edge-case test (boundary value)
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boundary test suggestion
+is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>NUM_BOUNDARY_474_34_&gt;=: Numeric boundary flip &gt; to &gt;=</b><br>HIGH: Likely missing edge-case test (boundary value)
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boundary test suggestion
+is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>NUM_BOUNDARY_474_34_&lt;=: Numeric boundary flip &gt; to &lt;=</b><br>HIGH: Likely missing edge-case test (boundary value)
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boundary test suggestion
+is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>COND_INV_474_3: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  475: 			if(my $twoletterstate = ($_locale_us //= Locale::US-&gt;new())-&gt;{state2code}{uc($county)}) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_475_4: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  476: 				$county = $twoletterstate;
+</span><span class="">  477: 			}
+</span><span class="">  478: 		}
+</span><span class="survived-3 tooltip" data-tooltip="Boundary mutation survived. Add tests around edge values (e.g. min, max, off-by-one). Mutation survived. Add targeted tests to validate this branch.">  479: 		if($state &amp;&amp; (length($state) &gt; 2)) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 4, Killed: 0, Survived: 4)</summary>
+					<ul>
+				<li><b>NUM_BOUNDARY_479_32_&lt;: Numeric boundary flip &gt; to &lt;</b><br>HIGH: Likely missing edge-case test (boundary value)
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boundary test suggestion
+is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>NUM_BOUNDARY_479_32_&gt;=: Numeric boundary flip &gt; to &gt;=</b><br>HIGH: Likely missing edge-case test (boundary value)
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boundary test suggestion
+is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>NUM_BOUNDARY_479_32_&lt;=: Numeric boundary flip &gt; to &lt;=</b><br>HIGH: Likely missing edge-case test (boundary value)
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boundary test suggestion
+is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>COND_INV_479_3: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  480: 			if(my $twoletterstate = ($_locale_us //= Locale::US-&gt;new())-&gt;{state2code}{uc($state)}) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_480_4: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  481: 				$state = $twoletterstate;
+</span><span class="">  482: 			}
+</span><span class="">  483: 		}
+</span><span class="survived-3 tooltip" data-tooltip="Boundary mutation survived. Add tests around edge values (e.g. min, max, off-by-one).">  484: 	} elsif(($country eq &#39;Canada&#39;) &amp;&amp; $state &amp;&amp; (length($state) &gt; 2)) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 3, Killed: 0, Survived: 3)</summary>
+					<ul>
+				<li><b>NUM_BOUNDARY_484_62_&lt;: Numeric boundary flip &gt; to &lt;</b><br>HIGH: Likely missing edge-case test (boundary value)
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boundary test suggestion
+is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>NUM_BOUNDARY_484_62_&gt;=: Numeric boundary flip &gt; to &gt;=</b><br>HIGH: Likely missing edge-case test (boundary value)
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boundary test suggestion
+is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>NUM_BOUNDARY_484_62_&lt;=: Numeric boundary flip &gt; to &lt;=</b><br>HIGH: Likely missing edge-case test (boundary value)
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boundary test suggestion
+is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  485: 		if(($_locale_ca //= Locale::CA-&gt;new())-&gt;{province2code}{uc($state)}) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_485_3: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  486: 			# FIXME:  I can&#39;t see that province locations are stored in cities.csv
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  487: 			if(!defined($location)) {	# OK if searching for a city, that works
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_487_4: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  488: 				Geo::Coder::Free::MissCache-&gt;remember($miss_scope, $miss_key);
+</span><span class="">  489: 				return;
+</span><span class="">  490: 			}
+</span><span class="">  491: 		}
+</span><span class="">  492: 	}
+</span><span class="">  493: 
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">494 → 496 → 550</span></span>  494: 	$self-&gt;{&#39;admin2&#39;} //= Geo::Coder::Free::DB::MaxMind::admin2-&gt;new(no_entry =&gt; 1) or Carp::croak(&quot;Can&#39;t open the admin2 database&quot;);
+</span><span class="">  495: 
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  496: 	if(defined($county) &amp;&amp; ($county =~ /^[A-Z]{2}$/) &amp;&amp; ($country =~ /^(United States|USA|US)$/)) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_496_2: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  497: 		# US state. Not Canadian province.
+</span><span class="">  498: 		$region = $county;
+</span><span class="">  499: 	} elsif($county &amp;&amp; $admin1cache{$county}) {
+</span><span class="">  500: 		$region = $admin1cache{$county};
+</span><span class="">  501: 	} elsif($county &amp;&amp; $admin2cache{$county}) {
+</span><span class="">  502: 		$region = $admin2cache{$county};
+</span><span class="">  503: 	} elsif(defined($state) &amp;&amp; $admin2cache{$state} &amp;&amp; !defined($county)) {
+</span><span class="">  504: 		$region = $admin2cache{$state};
+</span><span class="">  505: 	} else {
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  506: 		if(defined($county) &amp;&amp; ($county eq &#39;London&#39;)) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_506_3: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  507: 			$self-&gt;_read();
+</span><span class="">  508: 			@admin2s = $self-&gt;{&#39;admin2&#39;}-&gt;selectall_hash(asciiname =&gt; $location);
+</span><span class="">  509: 		} elsif(defined($county)) {
+</span><span class="">  510: 			$self-&gt;_read();
+</span><span class="">  511: 			@admin2s = $self-&gt;{&#39;admin2&#39;}-&gt;selectall_hash(asciiname =&gt; $county);
+</span><span class="">  512: 		}
+</span><span class="">  513: 		foreach my $admin2(@admin2s) {
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  514: 			if($admin2-&gt;{&#39;concatenated_codes&#39;} =~ $concatenated_codes) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_514_4: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  515: 				$region = $admin2-&gt;{&#39;concatenated_codes&#39;};
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  516: 				if($region =~ /^[A-Z]{2}\.([A-Z]{2})\./) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_516_5: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  517: 					my $rc = $1;
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  518: 					if(defined($state) &amp;&amp; ($state =~ /^[A-Z]{2}$/)) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_518_6: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  519: 						if($state eq $rc) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_519_7: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  520: 							$region = $rc;
+</span><span class="">  521: 							@regions = ();
+</span><span class="">  522: 							last;
+</span><span class="">  523: 						}
+</span><span class="">  524: 					} else {
+</span><span class="">  525: 						push @regions, $region;
+</span><span class="">  526: 						push @regions, $rc;
+</span><span class="">  527: 					}
+</span><span class="">  528: 				} else {
+</span><span class="">  529: 					push @regions, $region;
+</span><span class="">  530: 				}
+</span><span class="">  531: 			}
+</span><span class="">  532: 		}
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  533: 		if($state &amp;&amp; !defined($region)) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_533_3: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  534: 			if($state =~ /^[A-Z]{2}$/) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_534_4: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  535: 				$region = $state;
+</span><span class="">  536: 				@regions = ();
+</span><span class="">  537: 			} else {
+</span><span class="">  538: 				$self-&gt;_read();
+</span><span class="">  539: 				@admin2s = $self-&gt;{&#39;admin2&#39;}-&gt;selectall_hash(asciiname =&gt; $state);
+</span><span class="">  540: 				foreach my $admin2(@admin2s) {
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  541: 					if($admin2-&gt;{&#39;concatenated_codes&#39;} =~ $concatenated_codes) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_541_6: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  542: 						$region = $admin2-&gt;{&#39;concatenated_codes&#39;};
+</span><span class="">  543: 						last;
+</span><span class="">  544: 					}
+</span><span class="">  545: 				}
+</span><span class="">  546: 			}
+</span><span class="">  547: 		}
+</span><span class="">  548: 	}
+</span><span class="">  549: 
+</span><span class="survived-2 tooltip" data-tooltip="Boundary mutation survived. Add tests around edge values (e.g. min, max, off-by-one). Mutation survived. Add targeted tests to validate this branch."><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">550 → 550 → 591</span></span>  550: 	if((scalar(@regions) == 0) &amp;&amp; !defined($region)) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
+					<ul>
+				<li><b>NUM_BOUNDARY_550_23_!=: Numeric boundary flip == to !=</b><br>HIGH: Likely missing edge-case test (boundary value)
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boundary test suggestion
+is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>COND_INV_550_2: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  551: 		# e.g. Unitary authorities in the UK
+</span><span class="">  552: 		# admin[12].db columns are labelled [&#39;concatenated_codes&#39;, &#39;name&#39;, &#39;asciiname&#39;, &#39;geonameId&#39;]
+</span><span class="">  553: 		$self-&gt;_read();
+</span><span class="">  554: 		@admin2s = $self-&gt;{&#39;admin2&#39;}-&gt;selectall_hash(asciiname =&gt; $location);
+</span><span class="survived-2 tooltip" data-tooltip="Boundary mutation survived. Add tests around edge values (e.g. min, max, off-by-one). Mutation survived. Add targeted tests to validate this branch.">  555: 		if((scalar(@admin2s) == 0) &amp;&amp; ($country =~ /^(Canada|United States|USA|US)$/) &amp;&amp; ($location !~ /\sCounty/i)) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
+					<ul>
+				<li><b>NUM_BOUNDARY_555_24_!=: Numeric boundary flip == to !=</b><br>HIGH: Likely missing edge-case test (boundary value)
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boundary test suggestion
+is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>COND_INV_555_3: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  556: 			$location .= &#39; County&#39;;
+</span><span class="">  557: 			$self-&gt;_read();
+</span><span class="">  558: 			@admin2s = $self-&gt;{&#39;admin2&#39;}-&gt;selectall_hash(asciiname =&gt; $location);
+</span><span class="">  559: 		}
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  560: 		if(scalar(@admin2s) &amp;&amp; defined($admin2s[0]-&gt;{&#39;concatenated_codes&#39;})) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_560_3: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  561: 			foreach my $admin2(@admin2s) {
+</span><span class="">  562: 				my $concat = $admin2-&gt;{&#39;concatenated_codes&#39;};
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  563: 				if($concat =~ /^CA\.(\d\d)\./) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_563_5: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  564: 					# Canadian provinces are not stored in the same way as US states
+</span><span class="">  565: 					$region = $1;
+</span><span class="">  566: 					last;
+</span><span class="">  567: 				} elsif($concat =~ $concatenated_codes) {
+</span><span class="">  568: 					$region = $concat;
+</span><span class="">  569: 					last;
+</span><span class="">  570: 				}
+</span><span class="">  571: 			}
+</span><span class="">  572: 		} elsif(defined($county)) {
+</span><span class="">  573: 			# e.g. states in the US
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  574: 			if(!defined($self-&gt;{&#39;admin1&#39;})) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  575: 				$self-&gt;{&#39;admin1&#39;} = Geo::Coder::Free::DB::MaxMind::admin1-&gt;new(no_entry =&gt; 1) or Carp::croak(&quot;Can&#39;t open the admin1 database&quot;);
+</span><span class="">  576: 			}
+</span><span class="">  577: 			$self-&gt;_read();
+</span><span class="">  578: 			my @admin1s = $self-&gt;{&#39;admin1&#39;}-&gt;selectall_hash(asciiname =&gt; $county);
+</span><span class="">  579: 			foreach my $admin1(@admin1s) {
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  580: 				if($admin1-&gt;{&#39;concatenated_codes&#39;} =~ /^\Q$concatenated_codes\E\./i) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_580_5: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  581: 					$region = $admin1-&gt;{&#39;concatenated_codes&#39;};
+</span><span class="survived-2 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch. Boundary mutation survived. Add tests around edge values (e.g. min, max, off-by-one).">  582: 					if(scalar(@admin1s) == 1) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
+					<ul>
+				<li><b>NUM_BOUNDARY_582_26_!=: Numeric boundary flip == to !=</b><br>HIGH: Likely missing edge-case test (boundary value)
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boundary test suggestion
+is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>COND_INV_582_6: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  583: 						$admin1cache{$county} = $region;
+</span><span class="">  584: 					}
+</span><span class="">  585: 					last;
+</span><span class="">  586: 				}
+</span><span class="">  587: 			}
+</span><span class="">  588: 		}
+</span><span class="">  589: 	}
+</span><span class="">  590: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">591 → 591 → 598</span></span>  591: 	if(!defined($self-&gt;{&#39;cities&#39;})) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  592: 		$self-&gt;{&#39;cities&#39;} = Geo::Coder::Free::DB::MaxMind::cities-&gt;new(
+</span><span class="">  593: 			cache =&gt; $self-&gt;{cache} || CHI-&gt;new(driver =&gt; &#39;Memory&#39;, datastore =&gt; {}),
+</span><span class="">  594: 			no_entry =&gt; 1,
+</span><span class="">  595: 		);
+</span><span class="">  596: 	}
+</span><span class="">  597: 
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">598 → 599 → 609</span></span>  598: 	my $options;
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  599: 	if(defined($county) &amp;&amp; ($county =~ /^[A-Z]{2}$/) &amp;&amp; ($country =~ /^(United States|USA|US)$/)) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_599_2: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  600: 		$options = { Country =&gt; &#39;us&#39; };
+</span><span class="">  601: 	} else {
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  602: 		if($region_only) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_602_3: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  603: 			$options = {};
+</span><span class="">  604: 		} else {
+</span><span class="">  605: 			$options = { City =&gt; lc($location) };
+</span><span class="">  606: 			$options-&gt;{&#39;City&#39;} =~ s/,\s*\w+$//;
+</span><span class="">  607: 		}
+</span><span class="">  608: 	}
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch."><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">609 → 609 → 628</span></span>  609: 	if($region) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_609_2: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  610: 		$region =~ s/^.*\.//;    # keep only the rightmost dot-delimited component
+</span><span class="">  611: 		$options-&gt;{&#39;Region&#39;} = $region;
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  612: 		if($country_code) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_612_3: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  613: 			$options-&gt;{&#39;Country&#39;} = lc($country_code);
+</span><span class="">  614: 		}
+</span><span class="">  615: 		# If there&#39;s more than one match, don&#39;t cache as we don&#39;t
+</span><span class="">  616: 		# know which one will be matched later
+</span><span class="survived-2 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch. Boundary mutation survived. Add tests around edge values (e.g. min, max, off-by-one).">  617: 		if(scalar(@admin2s) == 1) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
+					<ul>
+				<li><b>NUM_BOUNDARY_617_23_!=: Numeric boundary flip == to !=</b><br>HIGH: Likely missing edge-case test (boundary value)
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boundary test suggestion
+is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>COND_INV_617_3: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  618: 			if($state) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_618_4: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  619: 				$admin2cache{$state}     = $region;
+</span><span class="">  620: 				$admin2cache_rev{$region} = $state;
+</span><span class="">  621: 			} elsif($county) {
+</span><span class="">  622: 				$admin2cache{$county}    = $region;
+</span><span class="">  623: 				$admin2cache_rev{$region} = $county;
+</span><span class="">  624: 			}
+</span><span class="">  625: 		}
+</span><span class="">  626: 	}
+</span><span class="">  627: 
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">628 → 629 → 708</span></span>  628: 	my $confidence = 0.5;
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  629: 	if(my $c = $params{&#39;region&#39;}) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_629_2: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  630: 		$options-&gt;{&#39;Country&#39;} = lc($c);
+</span><span class="">  631: 		$confidence = 0.1;
+</span><span class="">  632: 	} elsif($countrycode) {
+</span><span class="">  633: 		$options-&gt;{&#39;Country&#39;} = $countrycode;
+</span><span class="">  634: 		$confidence = 0.1;
+</span><span class="">  635: 	}
+</span><span class="">  636: 	# This case nonsense is because DBD::CSV changes the columns to lowercase, whereas DBD::SQLite does not
+</span><span class="">  637: 	# if(wantarray &amp;&amp; (!$options-&gt;{&#39;City&#39;}) &amp;&amp; !$region_only) {
+</span><span class="">  638: 	# if(0) {	# We don&#39;t need to find all the cities in a state, which is what this would do
+</span><span class="">  639: 		# my @rc = $self-&gt;{&#39;cities&#39;}-&gt;selectall_hash($options);
+</span><span class="">  640: 		# if(scalar(@rc) == 0) {
+</span><span class="">  641: 			# if((!defined($region)) &amp;&amp; !defined($params{&#39;region&#39;})) {
+</span><span class="">  642: 				# # Add code for this area to Makefile.PL and rebuild
+</span><span class="">  643: 				# Carp::carp(__PACKAGE__, &quot;: didn&#39;t determine region from $location&quot;);
+</span><span class="">  644: 				# return;
+</span><span class="">  645: 			# }
+</span><span class="">  646: 			# # This would return all of the cities in the wrong region
+</span><span class="">  647: 			# if($countrycode) {
+</span><span class="">  648: 				# @rc = $self-&gt;{&#39;cities&#39;}-&gt;selectall_hash(&#39;Region&#39; =&gt; ($region || $params{&#39;region&#39;}), &#39;Country&#39; =&gt; $countrycode);
+</span><span class="">  649: 				# if(scalar(@rc) == 0) {
+</span><span class="">  650: 					# return;
+</span><span class="">  651: 				# }
+</span><span class="">  652: 			# }
+</span><span class="">  653: 		# }
+</span><span class="">  654: 		# foreach my $city(@rc) {
+</span><span class="">  655: 			# if($city-&gt;{&#39;Latitude&#39;}) {
+</span><span class="">  656: 				# $city-&gt;{&#39;latitude&#39;} = delete $city-&gt;{&#39;Latitude&#39;};
+</span><span class="">  657: 				# $city-&gt;{&#39;longitude&#39;} = delete $city-&gt;{&#39;Longitude&#39;};
+</span><span class="">  658: 			# }
+</span><span class="">  659: 			# if($city-&gt;{&#39;Country&#39;}) {
+</span><span class="">  660: 				# $city-&gt;{&#39;country&#39;} = uc(delete $city-&gt;{&#39;Country&#39;});
+</span><span class="">  661: 			# }
+</span><span class="">  662: 			# if($city-&gt;{&#39;Region&#39;}) {
+</span><span class="">  663: 				# $city-&gt;{&#39;state&#39;} = uc(delete $city-&gt;{&#39;Region&#39;});
+</span><span class="">  664: 			# }
+</span><span class="">  665: 			# if($city-&gt;{&#39;City&#39;}) {
+</span><span class="">  666: 				# $city-&gt;{&#39;city&#39;} = uc(delete $city-&gt;{&#39;AccentCity&#39;});
+</span><span class="">  667: 				# delete $city-&gt;{&#39;City&#39;};
+</span><span class="">  668: 				# # Less likely to get false positives with long words
+</span><span class="">  669: 				# if(length($city-&gt;{&#39;city&#39;}) &gt; 10) {
+</span><span class="">  670: 					# if($confidence &lt;= 0.8) {
+</span><span class="">  671: 						# $confidence += 0.2;
+</span><span class="">  672: 					# } else {
+</span><span class="">  673: 						# $confidence = 1.0;
+</span><span class="">  674: 					# }
+</span><span class="">  675: 				# }
+</span><span class="">  676: 			# }
+</span><span class="">  677: 			# $city-&gt;{&#39;confidence&#39;} = $confidence;
+</span><span class="">  678: 			# my $l = $options-&gt;{&#39;City&#39;};
+</span><span class="">  679: 			# if($options-&gt;{&#39;Region&#39;}) {
+</span><span class="">  680: 				# $l .= &#39;, &#39; . $options-&gt;{&#39;Region&#39;};
+</span><span class="">  681: 			# }
+</span><span class="">  682: 			# if($options-&gt;{&#39;Country&#39;}) {
+</span><span class="">  683: 				# $l .= &#39;, &#39; . ucfirst($options-&gt;{&#39;Country&#39;});
+</span><span class="">  684: 			# }
+</span><span class="">  685: 			# $city-&gt;{&#39;location&#39;} = $l;
+</span><span class="">  686: 		# }
+</span><span class="">  687: 		# # return @rc;
+</span><span class="">  688: 		# my @locations;
+</span><span class="">  689: 		#
+</span><span class="">  690: 		# foreach my $l(@rc) {
+</span><span class="">  691: 			# if(exists($l-&gt;{&#39;latitude&#39;})) {
+</span><span class="">  692: 				# push @locations, Geo::Location::Point-&gt;new({
+</span><span class="">  693: 					# &#39;lat&#39; =&gt; $l-&gt;{&#39;latitude&#39;},
+</span><span class="">  694: 					# &#39;long&#39; =&gt; $l-&gt;{&#39;longitude&#39;},
+</span><span class="">  695: 					# &#39;lon&#39; =&gt; $l-&gt;{&#39;longitude&#39;},
+</span><span class="">  696: 					# &#39;location&#39; =&gt; $location,
+</span><span class="">  697: 					# &#39;database&#39; =&gt; &#39;MaxMind&#39;,
+</span><span class="">  698: 					# &#39;maxmind&#39; =&gt; $l,
+</span><span class="">  699: 				# });
+</span><span class="">  700: 			# # } else {
+</span><span class="">  701: 				# # Carp::carp(__PACKAGE__, &quot;: $location has latitude of 0&quot;);
+</span><span class="">  702: 				# # return;
+</span><span class="">  703: 			# }
+</span><span class="">  704: 		# }
+</span><span class="">  705: 		#
+</span><span class="">  706: 		# return @locations;
+</span><span class="">  707: 	# }
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">708 → 710 → 723</span></span>  708: 	$self-&gt;_read();
+</span><span class="">  709: 	my $city = $self-&gt;{&#39;cities&#39;}-&gt;fetchrow_hashref($options);
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  710: 	if(!defined($city)) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_710_2: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  711: 		foreach $region(@regions) {
+</span><span class="">  712: 			$region =~ s/^.*\.//;    # keep only the rightmost dot-delimited component
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  713: 			if($country =~ /^(United States|USA|US)$/) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_713_4: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  714: 				next unless($region =~ /^[A-Z]{2}$/);	# In the US, the regions are the states
+</span><span class="">  715: 			}
+</span><span class="">  716: 			$options-&gt;{&#39;Region&#39;} = $region;
+</span><span class="">  717: 			$self-&gt;_read();
+</span><span class="">  718: 			$city = $self-&gt;{&#39;cities&#39;}-&gt;fetchrow_hashref($options);
+</span><span class="">  719: 			last if(defined($city));
+</span><span class="">  720: 		}
+</span><span class="">  721: 	}
+</span><span class="">  722: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">723 → 723 → 741</span></span>  723: 	if(defined($city) &amp;&amp; defined($city-&gt;{&#39;Latitude&#39;})) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  724: 		# Cache and return result
+</span><span class="">  725: 		delete $city-&gt;{&#39;Region&#39;} if(defined($city-&gt;{&#39;Region&#39;}) &amp;&amp; ($city-&gt;{&#39;Region&#39;} =~ /^[A-Z]\d$/));	# E.g. Region = G5
+</span><span class="survived-1 tooltip" data-tooltip="Boundary mutation survived. Add tests around edge values (e.g. min, max, off-by-one).">  726: 		delete $city-&gt;{&#39;Population&#39;} if(defined($city-&gt;{&#39;Population&#39;}) &amp;&amp; (length($city-&gt;{&#39;Population&#39;}) == 0));
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>NUM_BOUNDARY_726_100_!=: Numeric boundary flip == to !=</b><br>HIGH: Likely missing edge-case test (boundary value)
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boundary test suggestion
+is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class="">  727: 		my $rc = Geo::Location::Point-&gt;new({
+</span><span class="">  728: 			%{$city},
+</span><span class="">  729: 			(&#39;geocoder&#39; =&gt; GEOCODER,
+</span><span class="">  730: 			 &#39;database&#39; =&gt; &#39;MaxMind&#39;,
+</span><span class="">  731: 			 &#39;confidence&#39; =&gt; $confidence,
+</span><span class="">  732: 			 # A row chosen for its city name is a city; one chosen by region or
+</span><span class="">  733: 			 # country alone is the first match in that region.
+</span><span class="">  734: 			 &#39;accuracy&#39; =&gt; $options-&gt;{&#39;City&#39;} ? &#39;city&#39; : &#39;region&#39;)
+</span><span class="">  735: 		});
+</span><span class="">  736: 		# A full disk costs the next caller a read, not this caller the answer
+</span><span class="">  737: 		do { local $@; eval { $self-&gt;{cache}-&gt;set($location, $rc) } };
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  738: 		return $rc;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  739: 	}
+</span><span class="">  740: 	# return $city;
+</span><span class="">  741: 	Geo::Coder::Free::MissCache-&gt;remember($miss_scope, $miss_key);
+</span><span class="">  742: 	return;
+</span><span class="">  743: }
+</span><span class="">  744: 
+</span><span class="">  745: =head2	reverse_geocode
+</span><span class="">  746: 
+</span><span class="">  747:     $location = $geocoder-&gt;reverse_geocode(latlng =&gt; &#39;37.778907,-122.39732&#39;);
+</span><span class="">  748: 
+</span><span class="">  749: Returns a string, or undef if it can&#39;t be found.
+</span><span class="">  750: The nearest place within 0.01 degrees is chosen; in list context every place
+</span><span class="">  751: within that distance is returned.  Separate C&lt;lat&gt; and C&lt;lon&gt; (or C&lt;long&gt;) are
+</span><span class="">  752: accepted instead of C&lt;latlng&gt;.  It croaks if a coordinate is missing or is not
+</span><span class="">  753: a decimal number.
+</span><span class="">  754: 
+</span><span class="">  755: =head3 API SPECIFICATION
+</span><span class="">  756: 
+</span><span class="">  757: =head4 input
+</span><span class="">  758: 
+</span><span class="">  759:     # Input schema (Params::Validate::Strict) - latlng or lat+lon required; also accepts a hashref or a bare &quot;lat,long&quot; string
+</span><span class="">  760:     latlng =&gt; { type =&gt; &#39;string&#39;, optional =&gt; 1, matches =&gt; qr/\A-?[0-9]+\.?[0-9]*,-?[0-9]+\.?[0-9]*\z/ }   # &quot;lat,long&quot;
+</span><span class="">  761:     lat    =&gt; { type =&gt; &#39;number&#39;, optional =&gt; 1, matches =&gt; qr/\A-?[0-9]+\.?[0-9]*\z/ }   # with lon or long, when latlng isn&#39;t given
+</span><span class="">  762:     lon    =&gt; { type =&gt; &#39;number&#39;, optional =&gt; 1, matches =&gt; qr/\A-?[0-9]+\.?[0-9]*\z/ }
+</span><span class="">  763:     long   =&gt; { type =&gt; &#39;number&#39;, optional =&gt; 1, matches =&gt; qr/\A-?[0-9]+\.?[0-9]*\z/ }
+</span><span class="">  764: 
+</span><span class="">  765: The domain of a coordinate:
+</span><span class="">  766: 
+</span><span class="">  767: =over 4
+</span><span class="">  768: 
+</span><span class="">  769: =item * An optional minus, one or more ASCII digits, then an optional point and more
+</span><span class="">  770: digits: C&lt;0&gt;, C&lt;-76.5&gt;, C&lt;1.&gt; are valid.  C&lt;+1&gt;, C&lt;.5&gt;, C&lt;1e2&gt;, a space on either
+</span><span class="">  771: side, a trailing newline, a digit of another script, C&lt;&#39;&#39;&gt; or anything else croaks
+</span><span class="">  772: C&lt;Invalid coordinate value for reverse_geocode&gt; before anything is read.
+</span><span class="">  773: 
+</span><span class="">  774: =item * No range check applies: C&lt;90,180&gt; and C&lt;-90,-180&gt; are valid, and so are
+</span><span class="">  775: C&lt;90.000001,0&gt; and C&lt;91,181&gt;, which simply find nothing.
+</span><span class="">  776: 
+</span><span class="">  777: =item * C&lt;latlng&gt; is split on commas and a third part is dropped.  One part with no
+</span><span class="">  778: comma croaks C&lt;Usage:&gt;, as do no arguments, only one of C&lt;lat&gt; and C&lt;lon&gt;, or a
+</span><span class="">  779: reference other than a hashref.  C&lt;latlng&gt; gives way to C&lt;lat&gt; and C&lt;lon&gt; when it is
+</span><span class="">  780: C&lt;&#39;&#39;&gt; or C&lt;&#39;0&#39;&gt;.
+</span><span class="">  781: 
+</span><span class="">  782: =back
+</span><span class="">  783: 
+</span><span class="">  784: =head4 output
+</span><span class="">  785: 
+</span><span class="">  786:     # Output schema (Return::Set)
+</span><span class="">  787:     # scalar context: { type =&gt; &#39;string&#39;, optional =&gt; 1 }
+</span><span class="">  788:     # list context:   { type =&gt; &#39;arrayref&#39;, of =&gt; &#39;string&#39; }
+</span><span class="">  789: 
+</span><span class="">  790: =cut
+</span><span class="">  791: 
+</span><span class="">  792: sub reverse_geocode
+</span><span class="">  793: {
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">794 → 798 → 821</span></span>  794: 	my $self = shift;
+</span><span class="">  795: 	my %params;
+</span><span class="">  796: 
+</span><span class="">  797: 	# Try hard to support whatever API that the user wants to use
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  798: 	if(!ref($self)) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  799: 		if(scalar(@_)) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_799_3: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  800: 			return(__PACKAGE__-&gt;new()-&gt;reverse_geocode(@_));
+</span><span class="">  801: 		} elsif(!defined($self)) {
+</span><span class="">  802: 			# Geo::Coder::Free-&gt;reverse_geocode()
+</span><span class="">  803: 			Carp::croak(&#39;Usage: &#39;, __PACKAGE__, &#39;::reverse_geocode(latlng =&gt; &quot;$lat,$long&quot;)&#39;);
+</span><span class="">  804: 		} elsif($self eq __PACKAGE__) {
+</span><span class="">  805: 			Carp::croak(&quot;Usage: $self&quot;, &#39;::reverse_geocode(latlng =&gt; &quot;$lat,$long&quot;)&#39;);
+</span><span class="">  806: 		}
+</span><span class="">  807: 		return(__PACKAGE__-&gt;new()-&gt;reverse_geocode($self));
+</span><span class="">  808: 	} elsif(ref($self) eq &#39;HASH&#39;) {
+</span><span class="">  809: 		return(__PACKAGE__-&gt;new()-&gt;reverse_geocode($self));
+</span><span class="">  810: 	} elsif(ref($_[0]) eq &#39;HASH&#39;) {
+</span><span class="">  811: 		%params = %{$_[0]};
+</span><span class="">  812: 	# } elsif(ref($_[0]) &amp;&amp; (ref($_[0] !~ /::/))) {
+</span><span class="">  813: 	} elsif(ref($_[0])) {
+</span><span class="">  814: 		Carp::croak(&#39;Usage: &#39;, __PACKAGE__, &#39;::reverse_geocode(latlng =&gt; &quot;$lat,$long&quot;)&#39;);
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  815: 	} elsif(scalar(@_) &amp;&amp; (scalar(@_) % 2 == 0)) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  816: 		%params = @_;
+</span><span class="">  817: 	} else {
+</span><span class="">  818: 		$params{&#39;latlng&#39;} = shift;
+</span><span class="">  819: 	}
+</span><span class="">  820: 
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">821 → 826 → 834</span></span>  821: 	my $latlng = $params{&#39;latlng&#39;};
+</span><span class="">  822: 
+</span><span class="">  823: 	my $latitude;
+</span><span class="">  824: 	my $longitude;
+</span><span class="">  825: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  826: 	if($latlng) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  827: 		($latitude, $longitude) = split(/,/, $latlng);
+</span><span class="">  828: 	} else {
+</span><span class="">  829: 		$latitude //= $params{&#39;lat&#39;};
+</span><span class="">  830: 		$longitude //= $params{&#39;lon&#39;};
+</span><span class="">  831: 		$longitude //= $params{&#39;long&#39;};
+</span><span class="">  832: 	}
+</span><span class="">  833: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">834 → 834 → 838</span></span>  834: 	if((!defined($latitude)) || !defined($longitude)) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  835: 		Carp::croak(&#39;Usage: &#39;, __PACKAGE__, &#39;::reverse_geocode(latlng =&gt; &quot;$lat,$long&quot;)&#39;);
+</span><span class="">  836: 	}
+</span><span class="">  837: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">838 → 838 → 847</span></span>  838: 	if(!defined($self-&gt;{&#39;cities&#39;})) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  839: 		$self-&gt;{&#39;cities&#39;} = Geo::Coder::Free::DB::MaxMind::cities-&gt;new(
+</span><span class="">  840: 			cache =&gt; $self-&gt;{cache} || CHI-&gt;new(driver =&gt; &#39;Memory&#39;, datastore =&gt; {}),
+</span><span class="">  841: 			no_entry =&gt; 1,
+</span><span class="">  842: 		);
+</span><span class="">  843: 	}
+</span><span class="">  844: 
+</span><span class="">  845: 	# Validate coordinates before interpolating into SQL - prevents injection
+</span><span class="">  846: 	# if a caller passes a non-numeric latlng string.
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">847 → 847 → 852</span></span>  847: 	for my $c ($latitude, $longitude) {
+</span><span class="">  848: 		Carp::croak(&#39;Invalid coordinate value for reverse_geocode&#39;)
+</span><span class="">  849: 			unless defined($c) &amp;&amp; $c =~ /\A-?[0-9]+\.?[0-9]*\z/;
+</span><span class="">  850: 	}
+</span><span class="">  851: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">852 → 852 → 865</span></span>  852: 	if(wantarray) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  853: 		$self-&gt;_read();
+</span><span class="">  854: 		my @locs = $self-&gt;{&#39;cities&#39;}-&gt;execute(&quot;SELECT * FROM cities WHERE ((ABS(Latitude - $latitude)) &lt; 0.01) AND ((ABS(Longitude - $longitude)) &lt; 0.01)&quot;);
+</span><span class="">  855: 		foreach my $loc(@locs) {
+</span><span class="">  856: 			$self-&gt;_prepare($loc);
+</span><span class="">  857: 		}
+</span><span class="survived-2 tooltip" data-tooltip="Boolean logic mutation survived. Add tests covering both true and false paths. Return value mutation survived. Add tests asserting exact return values.">  858: 		return map { Geo::Location::Point-&gt;new($_)-&gt;as_string() } @locs;
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
+					<ul>
+				<li><b>BOOL_NEGATE_858_3: Negate boolean return expression</b><br>MEDIUM: Add tests asserting both true and false outcomes
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boolean branch test suggestion
+ok( !func(INPUT), &#39;Verify boolean branch behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>RETURN_UNDEF_858_3: Replace return expression with undef</b><br>LOW: Mutation survived, but impact may be minor
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Return value assertion
+is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class="">  859: 	}
+</span><span class="">  860: 
+</span><span class="">  861: 	# Performance: the former code issued 5 sequential SQL queries with ever-
+</span><span class="">  862: 	# widening radii (0.000001 -&gt; 0.01).  Replace with a single query that
+</span><span class="">  863: 	# orders by Manhattan distance and caps at the maximum radius (0.01 degrees).
+</span><span class="">  864: 	# This eliminates 4 round-trips to SQLite on the common miss-until-last case.
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">865 → 872 → 876</span></span>  865: 	$self-&gt;_read();
+</span><span class="">  866: 	my $rc = $self-&gt;{&#39;cities&#39;}-&gt;execute(
+</span><span class="">  867: 		&quot;SELECT * FROM cities&quot; .
+</span><span class="">  868: 		&quot; WHERE ABS(Latitude - $latitude) &lt; 0.01 AND ABS(Longitude - $longitude) &lt; 0.01&quot; .
+</span><span class="">  869: 		&quot; ORDER BY (ABS(Latitude - $latitude) + ABS(Longitude - $longitude)) ASC&quot; .
+</span><span class="">  870: 		&quot; LIMIT 1&quot;
+</span><span class="">  871: 	);
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  872: 	if($rc) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  873: 		$self-&gt;_prepare($rc);
+</span><span class="survived-2 tooltip" data-tooltip="Return value mutation survived. Add tests asserting exact return values. Boolean logic mutation survived. Add tests covering both true and false paths.">  874: 		return Geo::Location::Point-&gt;new($rc)-&gt;as_string();
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
+					<ul>
+				<li><b>BOOL_NEGATE_874_3: Negate boolean return expression</b><br>MEDIUM: Add tests asserting both true and false outcomes
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boolean branch test suggestion
+ok( !func(INPUT), &#39;Verify boolean branch behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>RETURN_UNDEF_874_3: Replace return expression with undef</b><br>LOW: Mutation survived, but impact may be minor
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Return value assertion
+is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class="">  875: 	}
+</span><span class="">  876: 	return;
+</span><span class="">  877: }
+</span><span class="">  878: 
+</span><span class="">  879: # Change &#39;Charing Cross, P5, Gb&#39; to &#39;Charing Cross, London, Gb&#39;
+</span><span class="">  880: sub _prepare {
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">881 → 883 → 0</span></span>  881: 	my ($self, $loc) = @_;
+</span><span class="">  882: 
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  883: 	if(my $region = $loc-&gt;{&#39;Region&#39;}) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_883_2: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  884: 		# O(1) reverse lookup - the former O(N) `while each %admin2cache` scan
+</span><span class="">  885: 		# walked the entire cache comparing values.  %admin2cache_rev is kept in
+</span><span class="">  886: 		# sync at every write site, giving a constant-time code-&gt;name translation.
+</span><span class="">  887: 		my $county = $admin2cache_rev{$region};
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  888: 		if($county) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_888_3: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  889: 			$loc-&gt;{&#39;Region&#39;} = $county;
+</span><span class="">  890: 		} else {
+</span><span class="">  891: 			$self-&gt;{&#39;admin2&#39;} //= Geo::Coder::Free::DB::MaxMind::admin2-&gt;new(no_entry =&gt; 1) or Carp::croak(&quot;Can&#39;t open the admin2 database&quot;);
+</span><span class="">  892: 
+</span><span class="">  893: 			# Validate both tokens before interpolating into SQL.
+</span><span class="">  894: 			# $loc-&gt;{&#39;Country&#39;} is DB-sourced (ISO 3166-1 alpha-2 = two
+</span><span class="">  895: 			# uppercase letters) and $region is user-supplied.  Unvalidated
+</span><span class="">  896: 			# interpolation into a LIKE predicate would allow SQL injection.
+</span><span class="">  897: 			my $_country = uc($loc-&gt;{&#39;Country&#39;} // &#39;&#39;);
+</span><span class="">  898: 			my $_reg     = uc($region // &#39;&#39;);
+</span><span class="">  899: 			my $row;
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  900: 			if($_country =~ /^[A-Z]{2}$/ &amp;&amp; $_reg =~ /^[A-Z0-9]{1,10}$/) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  901: 				$self-&gt;_read();
+</span><span class="">  902: 				$row = $self-&gt;{&#39;admin2&#39;}-&gt;execute(&quot;SELECT name FROM admin2 WHERE concatenated_codes LIKE &#39;$_country.%.$_reg&#39; LIMIT 1&quot;);
+</span><span class="">  903: 			}
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  904: 			if(ref($row) &amp;&amp; $row-&gt;{&#39;name&#39;}) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_904_4: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  905: 				# Write to both forward and reverse caches in one go
+</span><span class="">  906: 				$admin2cache{$row-&gt;{&#39;name&#39;}}  = $region;
+</span><span class="">  907: 				$admin2cache_rev{$region}      = $row-&gt;{&#39;name&#39;};
+</span><span class="">  908: 				$loc-&gt;{&#39;Region&#39;}               = $row-&gt;{&#39;name&#39;};
+</span><span class="">  909: 			}
+</span><span class="">  910: 		}
+</span><span class="">  911: 	}
+</span><span class="">  912: }
+</span><span class="">  913: 
+</span><span class="">  914: =head2	ua
+</span><span class="">  915: 
+</span><span class="">  916: Does nothing, here for compatibility with other geocoders
+</span><span class="">  917: 
+</span><span class="">  918: =head3 API SPECIFICATION
+</span><span class="">  919: 
+</span><span class="">  920: =head4 input
+</span><span class="">  921: 
+</span><span class="">  922:     # Input schema (Params::Validate::Strict)
+</span><span class="">  923:     # any arguments are accepted and ignored
+</span><span class="">  924: 
+</span><span class="">  925: =head4 output
+</span><span class="">  926: 
+</span><span class="">  927:     # Output schema (Return::Set)
+</span><span class="">  928:     # nothing: an empty list, or undef in scalar context
+</span><span class="">  929: 
+</span><span class="">  930: =cut
+</span><span class="">  931: 
+</span><span class="">  932: sub ua {
+</span><span class="">  933: }
+</span><span class="">  934: 
+</span><span class="">  935: =head1 AUTHOR
+</span><span class="">  936: 
+</span><span class="">  937: Nigel Horne, C&lt;&lt; &lt;njh@bandsman.co.uk&gt; &gt;&gt;
+</span><span class="">  938: 
+</span><span class="">  939: This library is free software; you can redistribute it and/or modify
+</span><span class="">  940: it under the same terms as Perl itself.
+</span><span class="">  941: 
+</span><span class="">  942: =head1 BUGS
+</span><span class="">  943: 
+</span><span class="">  944: Lots of lookups fail at the moment.
+</span><span class="">  945: 
+</span><span class="">  946: The MaxMind data only contains cities.
+</span><span class="">  947: 
+</span><span class="">  948: Can&#39;t parse and handle &quot;London, England&quot;.
+</span><span class="">  949: 
+</span><span class="">  950: The database contains Canadian cities, but not provinces, so a search for &quot;New Brunswick, Canada&quot; won&#39;t work
+</span><span class="">  951: 
+</span><span class="">  952: The GeoNames admin databases are in this class, they should be in Geo::Coder::GeoNames.
+</span><span class="">  953: 
+</span><span class="">  954: The data at
+</span><span class="">  955: L&lt;https://github.com/apache/commons-csv/blob/master/src/test/resources/org/apache/commons/csv/perf/worldcitiespop.txt.gz?raw=true&gt;
+</span><span class="">  956: are 7 years out of date,
+</span><span class="">  957: and are inconsistent with the Geonames database.
+</span><span class="">  958: 
+</span><span class="">  959: If you search for something like &quot;Sheppy, Kent, England&quot; in list context,
+</span><span class="">  960: it returns them all.
+</span><span class="">  961: That&#39;s a lot!
+</span><span class="">  962: It should be limited to,
+</span><span class="">  963: say 10 results (that number should be tuneable, and be a LIMIT in DB.pm),
+</span><span class="">  964: and as the correct spelling in Sheppey, arguably it should return nothing.
+</span><span class="">  965: 
+</span><span class="">  966: =head1 SEE ALSO
+</span><span class="">  967: 
+</span><span class="">  968: VWF, MaxMind and geonames.
+</span><span class="">  969: 
+</span><span class="">  970: =head1 LICENSE AND COPYRIGHT
+</span><span class="">  971: 
+</span><span class="">  972: Copyright 2017-2026 Nigel Horne.
+</span><span class="">  973: 
+</span><span class="">  974: The program code is released under the following licence: GPL for personal use on a single computer.
+</span><span class="">  975: All other users (including Commercial, Charity, Educational, Government)
+</span><span class="">  976: must apply in writing for a licence for use from Nigel Horne at `&lt;njh at nigelhorne.com&gt;`.
+</span><span class="">  977: 
+</span><span class="">  978: This product includes GeoLite2 data created by MaxMind, available from
+</span><span class="">  979: L&lt;https://www.maxmind.com/en/home&gt;.
+</span><span class="">  980: (Note that this currently gives a 403 error - I need to find the latest URL).
+</span><span class="">  981: 
+</span><span class="">  982: =cut
+</span><span class="">  983: 
+</span><span class="">  984: 1;
+</span></pre>
+
+<script>
+function toggleTheme() {
+    const html = document.documentElement;
+    const current = html.getAttribute('data-theme');
+    const next = current === 'dark' ? 'light' : 'dark';
+    html.setAttribute('data-theme', next);
+    localStorage.setItem('theme', next);
+}
+
+(function() {
+    const saved = localStorage.getItem('theme');
+    if(saved) {
+        document.documentElement.setAttribute('data-theme', saved);
+    }
+})();
+
+document.addEventListener("mousemove", function(e) {
+	document.querySelectorAll(".lcsaj-tip-text, .cpd-tip-text").forEach(function(tip) {
+		tip.style.left = (e.clientX + 12) + "px";
+		tip.style.top  = (e.clientY + 12) + "px";
+	});
+});
+</script>
+</body>
+</html>
+	

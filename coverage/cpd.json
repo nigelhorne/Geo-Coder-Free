@@ -1,1 +1,1 @@
-{"lib/Geo/Coder/Free.pm":[{"match_file":"lib/Geo/Coder/Free/Local.pm","match_line":"830","start":"394","end":403}],"lib/Geo/Coder/Free/Local.pm":[{"match_file":"lib/Geo/Coder/Free.pm","match_line":"394","end":839,"start":"830"}]}
+{"lib/Geo/Coder/Free.pm":[{"match_file":"lib/Geo/Coder/Free/Local.pm","end":403,"start":"394","match_line":"830"}],"lib/Geo/Coder/Free/Local.pm":[{"match_line":"394","start":"830","end":839,"match_file":"lib/Geo/Coder/Free.pm"}]}

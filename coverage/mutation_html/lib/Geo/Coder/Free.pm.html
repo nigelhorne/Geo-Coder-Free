@@ -1,0 +1,2557 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>File: lib/Geo/Coder/Free.pm</title>
+<style>
+
+/* --------------------------------------------------
+   CSS Variables (Light Mode Default)
+-------------------------------------------------- */
+
+:root {
+    --bg: #ffffff;
+    --text: #000000;
+    --table-header: #333;
+    --table-header-text: #ffffff;
+
+    --survived-1: #f8d7da;
+    --survived-2: #f5b7b1;
+    --survived-3: #ec7063;
+
+    --killed: #d4edda;
+    --border: #cccccc;
+}
+
+/* --------------------------------------------------
+   Dark Mode Overrides
+-------------------------------------------------- */
+
+html[data-theme='dark'] {
+    --bg: #1e1e1e;
+    --text: #dddddd;
+    --table-header: #222;
+    --table-header-text: #ffffff;
+
+    --survived-1: #5c2b2e;
+    --survived-2: #7b2c2f;
+    --survived-3: #a93226;
+
+    --killed: #1e4620;
+    --border: #555;
+}
+
+/* --------------------------------------------------
+   Global Styles
+-------------------------------------------------- */
+
+body {
+	font-family: sans-serif;
+	background: var(--bg);
+	color: var(--text);
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+th {
+    background: var(--table-header);
+    color: var(--table-header-text);
+}
+
+.survived-1 { background-color: var(--survived-1); }
+.survived-2 { background-color: var(--survived-2); }
+.survived-3 { background-color: var(--survived-3); }
+
+.killed { background-color: var(--killed); }
+
+.legend {
+    border: 1px solid #ccc;
+    background: #fafafa;
+    padding: 10px;
+    margin: 15px 0;
+    font-size: 0.9em;
+}
+
+.legend pre {
+    background: #f4f4f4;
+    padding: 5px;
+}
+
+.legend-box {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    margin: 0 6px 0 20px;
+    vertical-align: middle;
+    border: 1px solid var(--border);
+}
+
+/* White box for non-mutated lines */
+.legend-box.none {
+	background-color: var(--bg);
+}
+
+/* --------------------------------------------------
+   Suggested Test Box Styling
+   Theme-aware and readable in light & dark modes
+-------------------------------------------------- */
+
+.suggested-test {
+    margin-top: 6px;
+    margin-bottom: 12px;
+
+    /* Use theme variables instead of hardcoded colors */
+    background: var(--bg);
+    color: var(--text);
+
+    padding: 8px;
+    border-radius: 4px;
+
+    /* Subtle border for visual separation */
+    border: 1px solid var(--border);
+}
+
+/* Label styling */
+.suggest-label {
+    font-weight: bold;
+    margin-bottom: 4px;
+}
+
+/* Ensure the test code block inherits readable colors */
+.suggested-test pre {
+    background: transparent;   /* Prevent nested dark blocks */
+    color: inherit;            /* Match theme text color */
+    margin: 0;
+    font-family: monospace;
+}
+
+pre { line-height: 1.4; }
+
+pre > details {
+    margin: 0.2em 0;
+}
+
+pre > details:first-child {
+    margin-top: 0;
+}
+
+pre > details:last-child {
+    margin-bottom: 0;
+}
+
+pre details,
+pre summary,
+pre ul,
+pre li {
+    white-space: normal;
+    margin: 0;
+    padding: 0;
+    line-height: 1.2;
+}
+
+.nav { margin-bottom: 1em; }
+
+.toggle {
+    float: right;
+    cursor: pointer;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+}
+
+/* Tooltip container */
+.tooltip {
+	position: relative;
+	cursor: help;
+}
+
+/* Tooltip bubble */
+.tooltip:hover::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    left: 0;
+    top: 100%;
+    background: var(--table-header);
+    color: var(--table-header-text);
+    padding: 6px 10px;
+    white-space: normal;
+    max-width: 300px;
+    min-width: 30ch;
+    font-size: 12px;
+    border-radius: 6px;
+    z-index: 1000;
+    margin-left: 10ch;   /* move tooltip ~10 characters to the right */
+}
+
+.mutant-details {
+	margin-left: 2em;
+	font-size: 0.9em;
+}
+
+/* Indent the list of mutations that displays when expanding by 8 characters */
+pre details.mutant-details ul {
+	padding-left: 8ch;
+	margin: 0.2em 0;
+}
+
+.mutant-details summary {
+	cursor: pointer;
+	font-weight: bold;
+}
+
+.lcsaj-dot {
+    color: #5555ff;
+    font-size: 10px;
+    margin-right: 3px;
+}
+
+.lcsaj-dot-uncovered {
+    color: #cc4444;
+    font-size: 10px;
+    margin-right: 3px;
+}
+
+.lcsaj-tip {
+	position: relative;
+	display: inline-block;
+}
+
+.lcsaj-tip .lcsaj-tip-text {
+	visibility: hidden;
+	background-color: #333;
+	color: #fff;
+	padding: 4px 8px;
+	border-radius: 4px;
+	font-size: 11px;
+	white-space: nowrap;
+	position: fixed;
+	z-index: 9999;
+	pointer-events: none;
+}
+
+.lcsaj-tip:hover .lcsaj-tip-text {
+	visibility: visible;
+}
+
+.cpd-dot {
+    color: #cc8800;
+    font-size: 10px;
+    margin-right: 3px;
+    cursor: help;
+    text-decoration: none;
+}
+a.cpd-dot { cursor: pointer; }
+a.cpd-dot:hover { color: #ff8800; }
+
+.cpd-tip {
+    position: relative;
+    display: inline-block;
+}
+
+.cpd-tip .cpd-tip-text {
+    visibility: hidden;
+    background-color: #333;
+    color: #fff;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    white-space: nowrap;
+    position: fixed;
+    z-index: 9999;
+    pointer-events: none;
+}
+
+.cpd-tip:hover .cpd-tip-text {
+    visibility: visible;
+}
+
+/* CPD drill-down page styles */
+.dup-line { background-color: #fff3cd; display: block; }
+.dup-line:hover { background-color: #ffe082; }
+.intra-dot { color: #9944cc; margin-right: 4px; cursor: help; text-decoration: none; }
+a.intra-dot { cursor: pointer; }
+a.intra-dot:hover { color: #7700bb; }
+.cpd-legend {
+    background: #fff3cd;
+    border: 1px solid #ffc107;
+    border-radius: 4px;
+    display: inline-block;
+    padding: 6px 10px;
+    margin-bottom: 1em;
+    font-size: 0.9em;
+}
+
+</style>
+</head>
+<body>
+<button class="toggle" onclick="toggleTheme()">🌙 Toggle Theme</button>
+<h1>lib/Geo/Coder/Free.pm</h1>
+<div class="nav"><a href="Free/Config.pm.html">⬅ Previous</a> <a href="../../../../index.html">Index</a>
+ <a href="Free/MissCache.pm.html">Next ➡</a></div><p><em>3 killed mutant(s) made the tests hang and were stopped by --timeout.</em></p>
+<div class='summary'>
+<strong>Structural Coverage (Approximate)</strong><p>
+TER1 (Statement): 98.09%<br>
+TER2 (Branch): 91.15%<br>
+TER3 (LCSAJ): 100.0% (26/26)<br>
+Approximate LCSAJ segments: 227<br>
+</div>
+
+    <div class="legend">
+        <h3>LCSAJ Legend</h3>
+
+        <p>
+        <span class="lcsaj-dot">●</span>
+        <b>Covered</b> — this LCSAJ path was executed during testing.
+        </p>
+
+        <p>
+        <span class="lcsaj-dot-uncovered">●</span>
+        <b>Not covered</b> — this LCSAJ path was never executed. These are the paths to focus on.
+        </p>
+
+        <p>
+        Multiple dots on a line indicate that multiple control-flow paths begin at that line.
+        Hovering over any dot shows:
+        </p>
+
+        <pre>
+        start → end → jump
+        </pre>
+
+        <ul>
+        <li><b>start</b> – first line of the linear sequence</li>
+        <li><b>end</b> – last line before control flow changes</li>
+        <li><b>jump</b> – line execution jumps to next</li>
+        </ul>
+
+        <p>
+        Uncovered paths show <b>[NOT COVERED]</b> in the tooltip.
+	</p>
+    </div>
+
+    <div class="legend">
+        <h3>Duplication Legend (CPD) &mdash; <a href="../../../../cpd_html/lib/Geo/Coder/Free.pm.html" target="_blank">View full CPD report &#128269;</a></h3>
+        <p>
+        <span class="cpd-dot">&#9670;</span>
+        <b>Duplicate block</b> &mdash; this line is part of a code block duplicated elsewhere.
+        Hover to see the matching location.
+        </p>
+        <p>
+        Multiple diamonds on a line mean the block is duplicated in more than one other place.
+        </p>
+    </div>
+
+		<div class="legend">
+			<h3>Mutant Testing Legend</h3>
+			<span class="legend-box survived-1"></span> Survived (tests missed this)
+			<span class="legend-box killed"></span> Killed (tests detected this)
+			<span class="legend-box none"></span> No mutation
+		</div>
+	<pre>
+<span class="">    1: package Geo::Coder::Free;
+</span><span class="">    2: 
+</span><span class="">    3: use strict;
+</span><span class="">    4: use warnings;
+</span><span class="">    5: use autodie qw(:all);
+</span><span class="">    6: 
+</span><span class="">    7: use Carp;
+</span><span class="">    8: use Geo::Coder::Free::Local;
+</span><span class="">    9: use Geo::Coder::Free::MissCache;
+</span><span class="">   10: use Geo::Coder::Free::MaxMind;
+</span><span class="">   11: use Geo::Coder::Free::OpenAddresses;
+</span><span class="">   12: use Geo::Coder::Free::Utils qw(_abbreviate _normalize);
+</span><span class="">   13: use Geo::Location::Predicate qw(_valid_location);
+</span><span class="">   14: use Object::Configure;
+</span><span class="">   15: use Params::Get;
+</span><span class="">   16: use Readonly;
+</span><span class="">   17: use Scalar::Util;
+</span><span class="">   18: # Imported functions are not methods: without this, $obj-&gt;croak() and the like
+</span><span class="">   19: # would resolve.  The three kept are reached as
+</span><span class="">   20: # Geo::Coder::Free::&lt;name&gt; by t/function.t, t/path.t and t/edge_cases.t.
+</span><span class="">   21: use namespace::clean -except =&gt; [qw(_valid_location _normalize _abbreviate)];
+</span><span class="">   22: 
+</span><span class="">   23: # TODO: from the 0.50 gap analysis
+</span><span class="">   24: #
+</span><span class="">   25: # Errors and housekeeping:
+</span><span class="">   26: # TODO: xt/mutant_*.t stubs are committed by CI with 117 TODOs, against
+</span><span class="">   27: #	their own &quot;DO NOT COMMIT&quot; header; complete them or stop committing them
+</span><span class="">   28: #
+</span><span class="">   29: # Waiting on VWF master (each has a TODO block in t/domain.t):
+</span><span class="">   30: # TODO: in VWF master, for Utils::distance: NaN gets past the range check and
+</span><span class="">   31: #	dies in Math::Complex, and a unit of &quot;K\n&quot; or &quot;N\n&quot; gets past the unit
+</span><span class="">   32: #	check and answers in miles
+</span><span class="">   33: #
+</span><span class="">   34: # Coverage and testing:
+</span><span class="">   35: # TODO: ship a small fixture openaddresses.sql and cities.sql so t/openaddr.t
+</span><span class="">   36: #	and t/maxmind.t run in CI.  CI branch coverage is 10.6% for
+</span><span class="">   37: #	OpenAddresses.pm and 26.9% for MaxMind.pm because neither database is there
+</span><span class="">   38: # TODO: accuracy tests - a table of well-known cities checked to within a
+</span><span class="">   39: #	tolerance with Utils::distance(), which would have caught the
+</span><span class="">   40: #	&quot;City, Country&quot; bug below
+</span><span class="">   41: #
+</span><span class="">   42: # Accuracy:
+</span><span class="">   43: # TODO: two-part &quot;City, Country&quot; in MaxMind.pm answers with the first row in a
+</span><span class="">   44: #	region (&quot;Berlin, Germany&quot; and &quot;Munich, Germany&quot; both give 52.08,7.38;
+</span><span class="">   45: #	&quot;Toronto, Canada&quot; lands in British Columbia; &quot;Paris, France&quot; is not
+</span><span class="">   46: #	found).  Choose the most populous matching city in the country - cities.sql
+</span><span class="">   47: #	has Population - which also covers the TODO about returning the central
+</span><span class="">   48: #	location in MaxMind.pm&#39;s geocode POD
+</span><span class="">   49: # TODO: fold accents (e.g. Text::Unidecode) as well as matching exactly, so
+</span><span class="">   50: #	&quot;Zurich&quot; finds the accented spelling in the data
+</span><span class="">   51: #
+</span><span class="">   52: # Features:
+</span><span class="">   53: # TODO: return ranked candidates with confidence in list context, rather than
+</span><span class="">   54: #	one point (the &quot;Portlands&quot; TODO in OpenAddresses.pm&#39;s geocode POD)
+</span><span class="">   55: # TODO: move %known_locations (MaxMind.pm, OpenAddresses.pm) and Local.pm&#39;s
+</span><span class="">   56: #	%alternatives into data files, and add the &quot;dbname&quot; parameter to
+</span><span class="">   57: #	OpenAddresses-&gt;new() that its BUGS section asks for
+</span><span class="">   58: # TODO: Canadian and Australian address parsing (Local.pm), and non-US parsing
+</span><span class="">   59: #	in OpenAddresses.pm, for users without Geo::libpostal
+</span><span class="">   60: # TODO: JSON/XML output from the website (Display/query.pm)
+</span><span class="">   61: #
+</span><span class="">   62: # Technical debt:
+</span><span class="">   63: # TODO: break OpenAddresses::geocode() (about 900 lines, US parsing nested
+</span><span class="">   64: #	eight deep) into per-country handlers that can be tested on their own
+</span><span class="">   65: # TODO: Free.pm, Local.pm and MaxMind.pm new() &quot;only work with no arguments&quot;
+</span><span class="">   66: #	when called as a function (FIXME in each)
+</span><span class="">   67: # TODO: resolve the TODO/FIXME markers in the VWF-owned Allow.pm, Display.pm,
+</span><span class="">   68: #	Utils.pm and Config.pm, in ../vwf, and sync
+</span><span class="">   69: # TODO: createdatabase.PL (4,900 lines) is untested and has to agree with the
+</span><span class="">   70: #	reader by hand.  Split it, and move the normalisation and digest that it
+</span><span class="">   71: #	and OpenAddresses::_get both do into a shared module with a contract test;
+</span><span class="">   72: #	0.52&#39;s non-ASCII lookup bug was those two disagreeing
+</span><span class="">   73: # TODO: one argument parser and one message table across the backends: only
+</span><span class="">   74: #	Free.pm has _i18n(), and _normalize_args is in both Free.pm and Local.pm
+</span><span class="">   75: # TODO: Local.pm&#39;s result cache has no size limit, and its cache parameter is
+</span><span class="">   76: #	used as a hash rather than through get() and set() as in OpenAddresses
+</span><span class="">   77: # TODO: stop downloading from Makefile.PL, and fetch over HTTPS with checksums;
+</span><span class="">   78: #	the GeoNames URLs are plain HTTP
+</span><span class="">   79: # TODO: replace cgi-bin/page.fcgi with a Mojolicious or PSGI application, with
+</span><span class="">   80: #	async and rate limiting
+</span><span class="">   81: #
+</span><span class="">   82: # From the 0.52 gap analysis:
+</span><span class="">   83: #
+</span><span class="">   84: # Features:
+</span><span class="">   85: # TODO: reverse geocoding in OpenAddresses through a geohash index; at present
+</span><span class="">   86: #	OpenAddresses::reverse_geocode always croaks
+</span><span class="">   87: # TODO: structured input: geocode(street =&gt; ..., city =&gt; ..., state =&gt; ...,
+</span><span class="">   88: #	country =&gt; ...), so a caller needn&#39;t have the parsers guess
+</span><span class="">   89: # TODO: data_version() and a check for stale data, so a caller can tell what a
+</span><span class="">   90: #	result was built from
+</span><span class="">   91: # TODO: prebuilt data or a container image: building the database is the biggest
+</span><span class="">   92: #	barrier to using OpenAddresses
+</span><span class="">   93: # TODO: a batch CSV command built on geocode_many()
+</span><span class="">   94: # TODO: a PostgreSQL/PostGIS backend
+</span><span class="">   95: #
+</span><span class="">   96: # Coverage:
+</span><span class="">   97: # TODO: OpenAddresses.pm is at 29% statement and 13.5% branch coverage, and
+</span><span class="">   98: #	MaxMind.pm at 45% and 27%, because they need real data.  The fixture
+</span><span class="">   99: #	database above is what would raise them
+</span><span class="">  100: # TODO: API specifications for the public subs in Utils.pm, in ../vwf and sync
+</span><span class="">  101: # TODO: in ../vwf, document Utils::distance: coordinates are defined and numeric
+</span><span class="">  102: #	(croaking &quot;&lt;name&gt; must be defined&quot; or &quot;&lt;name&gt; must be numeric&quot;), latitude
+</span><span class="">  103: #	within -90..90 and longitude -180..180 inclusive, exponents accepted; unit
+</span><span class="">  104: #	K, N or M in either case, with undef, &#39;&#39; or &#39;0&#39; meaning miles and anything
+</span><span class="">  105: #	else &quot;Unknown unit&quot;; identical points return 0 before any of that is checked
+</span><span class="">  106: #
+</span><span class="">  107: # CI:
+</span><span class="">  108: # TODO: the Geocoder suites fail in the sibling distributions: Geo-Coder-List
+</span><span class="">  109: #	lacks Geo::Coder::Abbreviations, and Geo-Coder-GeoApify lacks t/reference.t
+</span><span class="">  110: # TODO: t/actionlint-drift.t needs actionlint.yml in the sibling checkouts
+</span><span class="">  111: #
+</span><span class="">  112: # From t/edge_cases.t:
+</span><span class="">  113: #
+</span><span class="">  114: # TODO: a location of about a megabyte ending in USA takes over 15s, in
+</span><span class="">  115: #	Geo::StreetAddress::US-&gt;parse_location(), and the POD gives a location no
+</span><span class="">  116: #	maximum length.  Either stop handing the parsers a value no address could
+</span><span class="">  117: #	be, or cap the length of the website&#39;s input
+</span><span class="">  118: # TODO: in Database::Abstraction, an openaddr directory with a ; in its name can&#39;t
+</span><span class="">  119: #	be opened: the path goes into the DSN unquoted, and DBD::SQLite splits on
+</span><span class="">  120: #	; (TODO block in t/edge_cases.t)
+</span><span class="">  121: # TODO: the BSD jobs fail at ssh (exit 3), which is the infrastructure and not
+</span><span class="">  122: #	this code; the macOS 5.22 job fails in the Object::Configure dependency
+</span><span class="">  123: #	chain, so find out whether MIN_PERL_VERSION 5.020 is still achievable
+</span><span class="">  124: 
+</span><span class="">  125: =head1 NAME
+</span><span class="">  126: 
+</span><span class="">  127: Geo::Coder::Free - Geocoding using free, locally-hosted databases
+</span><span class="">  128: 
+</span><span class="">  129: =head1 VERSION
+</span><span class="">  130: 
+</span><span class="">  131: Version 0.52
+</span><span class="">  132: 
+</span><span class="">  133: =cut
+</span><span class="">  134: 
+</span><span class="">  135: our $VERSION = &#39;0.52&#39;;
+</span><span class="">  136: 
+</span><span class="">  137: =encoding utf-8
+</span><span class="">  138: 
+</span><span class="">  139: =head1 SYNOPSIS
+</span><span class="">  140: 
+</span><span class="">  141:     use Geo::Coder::Free;
+</span><span class="">  142: 
+</span><span class="">  143:     my $geo = Geo::Coder::Free-&gt;new();
+</span><span class="">  144:     my $pt  = $geo-&gt;geocode(location =&gt; &#39;Ramsgate, Kent, UK&#39;);
+</span><span class="">  145:     printf &quot;%.6f, %.6f\n&quot;, $pt-&gt;lat(), $pt-&gt;long();
+</span><span class="">  146: 
+</span><span class="">  147:     # With OpenAddresses/WhoOnFirst data:
+</span><span class="">  148:     my $geo2 = Geo::Coder::Free-&gt;new(openaddr =&gt; $ENV{OPENADDR_HOME});
+</span><span class="">  149:     my $pt2  = $geo2-&gt;geocode(location =&gt; &#39;1600 Pennsylvania Avenue NW, Washington DC, USA&#39;);
+</span><span class="">  150: 
+</span><span class="">  151:     # Free-text scanning:
+</span><span class="">  152:     my @hits = $geo2-&gt;geocode(scantext =&gt; &#39;She grew up in Ramsgate, Kent.&#39;,
+</span><span class="">  153:                               region   =&gt; &#39;GB&#39;);
+</span><span class="">  154: 
+</span><span class="">  155: =head1 DESCRIPTION
+</span><span class="">  156: 
+</span><span class="">  157: C&lt;Geo::Coder::Free&gt; translates addresses into latitude/longitude coordinates
+</span><span class="">  158: using local SQLite databases built from free data sources - MaxMind/GeoNames,
+</span><span class="">  159: OpenAddresses, Who&#39;s On First, OpenStreetMap, and dr5hn&#39;s countries/states/cities
+</span><span class="">  160: database.  It deliberately avoids paid or rate-limited online geocoding services.
+</span><span class="">  161: The module is designed to be flexible, supporting both command-line and programmatic usage.
+</span><span class="">  162: It also includes a sample CGI script for a web-based geocoding service.
+</span><span class="">  163: 
+</span><span class="">  164: Geocoding dispatch order depends on whether C&lt;OPENADDR_HOME&gt; (or C&lt;openaddr&gt;) is set:
+</span><span class="">  165: 
+</span><span class="">  166: B&lt;With OpenAddresses data:&gt;
+</span><span class="">  167: 
+</span><span class="">  168: =over 4
+</span><span class="">  169: 
+</span><span class="">  170: =item 1. C&lt;Geo::Coder::Free::OpenAddresses&gt; - requires C&lt;OPENADDR_HOME&gt;
+</span><span class="">  171: 
+</span><span class="">  172: =item 2. C&lt;Geo::Coder::Free::Local&gt; - user-curated CSV entries (tried as fallback)
+</span><span class="">  173: 
+</span><span class="">  174: =item 3. C&lt;Geo::Coder::Free::MaxMind&gt; - bundled, always available
+</span><span class="">  175: 
+</span><span class="">  176: =back
+</span><span class="">  177: 
+</span><span class="">  178: B&lt;Without OpenAddresses data:&gt;
+</span><span class="">  179: 
+</span><span class="">  180: =over 4
+</span><span class="">  181: 
+</span><span class="">  182: =item 1. C&lt;Geo::Coder::Free::MaxMind&gt; only - Local is not consulted.
+</span><span class="">  183: 
+</span><span class="">  184: =back
+</span><span class="">  185: 
+</span><span class="">  186: The C&lt;cgi-bin&gt; directory contains a simple DIY geo-coding website:
+</span><span class="">  187: 
+</span><span class="">  188:     cgi-bin/page.fcgi page=query q=1600+Pennsylvania+Avenue+NW+Washington+DC+USA
+</span><span class="">  189: 
+</span><span class="">  190: The sample website is currently down while a new host is sought.
+</span><span class="">  191: When it returns, you will be able to test it with:
+</span><span class="">  192: 
+</span><span class="">  193:     curl &#39;https://geocode.nigelhorne.com/cgi-bin/page.fcgi?page=query&amp;q=1600+Pennsylvania+Avenue+NW+Washington+DC+USA&#39;
+</span><span class="">  194: 
+</span><span class="">  195: =head1 LIMITATIONS
+</span><span class="">  196: 
+</span><span class="">  197: =over 4
+</span><span class="">  198: 
+</span><span class="">  199: =item * C&lt;scantext&gt; mode only finds locations in OpenAddresses.  When
+</span><span class="">  200: C&lt;OPENADDR_HOME&gt; is not set it finds nothing, and warns once per object.
+</span><span class="">  201: 
+</span><span class="">  202: =item * Pass decoded character strings.  Non-ASCII text is matched exactly, so C&lt;Munchen&gt;
+</span><span class="">  203: doesn&#39;t find C&lt;ME&lt;uuml&gt;nchen&gt;, and bytes that have not been decoded are a different address.
+</span><span class="">  204: 
+</span><span class="">  205: =item * The C&lt;__DATA__&gt; alternatives table is hard-coded; it should live in a
+</span><span class="">  206: user-editable config file.
+</span><span class="">  207: 
+</span><span class="">  208: =item * The address-regex scantext path misses birth-year sentences such as
+</span><span class="">  209: C&lt;&quot;She was born May 21, 1937 in Noblesville, IN.&quot;&gt; because the regex requires
+</span><span class="">  210: a preceding capital-letter word directly before the city.
+</span><span class="">  211: 
+</span><span class="">  212: =item * C&lt;reverse_geocode&gt; is only partially implemented; the MaxMind path does
+</span><span class="">  213: not return meaningful results.
+</span><span class="">  214: 
+</span><span class="">  215: =item * Without OpenAddresses data, a two-part C&lt;&quot;City, Country&quot;&gt; location is
+</span><span class="">  216: often answered wrongly.  The MaxMind backend reads the first part as a region
+</span><span class="">  217: when it can, and answers with the first row it finds in that region, not with
+</span><span class="">  218: the city: C&lt;&quot;Berlin, Germany&quot;&gt; and C&lt;&quot;Munich, Germany&quot;&gt; both come back at
+</span><span class="">  219: 52.08, 7.38, and C&lt;&quot;Toronto, Canada&quot;&gt; comes back in British Columbia.  Some
+</span><span class="">  220: others, such as C&lt;&quot;Paris, France&quot;&gt;, are not found at all.  These results carry
+</span><span class="">  221: C&lt;&lt; accuracy =&gt; &#39;region&#39; &gt;&gt; and C&lt;&lt; confidence =&gt; 0.1 &gt;&gt;, so a caller that needs
+</span><span class="">  222: a city should check L&lt;/provenance&gt; and reject them.  Naming the region as well,
+</span><span class="">  223: as in C&lt;&quot;Munich, Bavaria, Germany&quot;&gt;, gives the right answer.
+</span><span class="">  224: 
+</span><span class="">  225: =item * Place names are matched as they are spelled in the data, with no
+</span><span class="">  226: folding of accents: C&lt;&quot;ZE&lt;uuml&gt;rich, Switzerland&quot;&gt; is found and C&lt;&quot;Zurich, Switzerland&quot;&gt;
+</span><span class="">  227: is not.  Pass locations as Perl character strings (decoded, for example by
+</span><span class="">  228: C&lt;use utf8&gt; or an C&lt;:encoding(UTF-8)&gt; layer), not as undecoded UTF-8 bytes,
+</span><span class="">  229: since a byte string does not match the name in the data.
+</span><span class="">  230: 
+</span><span class="">  231: =back
+</span><span class="">  232: 
+</span><span class="">  233: =cut
+</span><span class="">  234: 
+</span><span class="">  235: # -----------------------------------------------------------------------
+</span><span class="">  236: # Module-level singletons - initialised once, shared across all instances.
+</span><span class="">  237: # Using &#39;our&#39; so that test code can reset them between test runs if needed.
+</span><span class="">  238: # -----------------------------------------------------------------------
+</span><span class="">  239: our $alternatives;
+</span><span class="">  240: 
+</span><span class="">  241: # The alternatives being tried by geocode() calls further up the stack.  A key
+</span><span class="">  242: # is skipped while it is in here, so an entry whose replacement still matches
+</span><span class="">  243: # it (or two entries that rewrite into each other) cannot recurse forever.
+</span><span class="">  244: my %_alternatives_active;
+</span><span class="">  245: 
+</span><span class="">  246: # clear_miss_cache() can&#39;t reach the scantext misses, which live in each object,
+</span><span class="">  247: # so it moves this on and an object that sees a change forgets what it held.
+</span><span class="">  248: my $_scantext_generation = 0;
+</span><span class="">  249: 
+</span><span class="">  250: # How many scantext misses an object keeps before it starts again
+</span><span class="">  251: Readonly::Scalar my $SCANTEXT_MISS_LIMIT =&gt; 10_000;
+</span><span class="">  252: 
+</span><span class="">  253: # -----------------------------------------------------------------------
+</span><span class="">  254: # Error-message table.  All user-facing strings live here so that a future
+</span><span class="">  255: # i18n layer only needs to swap this hash, not touch every call site.
+</span><span class="">  256: # -----------------------------------------------------------------------
+</span><span class="">  257: my %_MESSAGES = (
+</span><span class="">  258: 	usage_geocode       =&gt; &#39;Usage: %s::geocode(location =&gt; $location|scantext =&gt; $text)&#39;,
+</span><span class="">  259: 	usage_geocode_many  =&gt; &#39;Usage: %s::geocode_many(\@values, region =&gt; $region, on_error =&gt; &quot;croak&quot;|&quot;undef&quot;)&#39;,
+</span><span class="">  260: 	usage_reverse       =&gt; &#39;Usage: %s::reverse_geocode(latlng =&gt; &quot;$lat,$long&quot;)&#39;,
+</span><span class="">  261: 	invalid_location    =&gt; &#39;%s: invalid location to geocode(), %s&#39;,
+</span><span class="">  262: 	invalid_scantext    =&gt; &#39;%s: invalid scantext to geocode(), %s&#39;,
+</span><span class="">  263: 	invalid_on_error    =&gt; &#39;%s: on_error must be &quot;croak&quot; or &quot;undef&quot;, not %s&#39;,
+</span><span class="">  264: 	reserved_location   =&gt; &#39;%s: &quot;%s&quot; is one of the keys geocode_many() answers with, so it cannot be one of the values it looks up&#39;,
+</span><span class="">  265: 	geocoding_failed    =&gt; &#39;%s: geocoding failed&#39;,
+</span><span class="">  266: 	reverse_unsupported =&gt; &#39;Reverse lookup is not yet supported&#39;,
+</span><span class="">  267: 	use_arrow_new       =&gt; &#39;%s: use -&gt;new() not ::new() to instantiate&#39;,
+</span><span class="">  268: 	scantext_needs_oa   =&gt; &#39;%s: scantext only searches OpenAddresses data, and no OPENADDR_HOME or openaddr is set&#39;,
+</span><span class="">  269: );
+</span><span class="">  270: 
+</span><span class="">  271: # Confidence thresholds for scantext results, expressed as named constants
+</span><span class="">  272: # rather than magic numbers so call sites document intent.
+</span><span class="">  273: Readonly::Scalar my $CONF_TRIPLET =&gt; 0.8;
+</span><span class="">  274: Readonly::Scalar my $CONF_DUPLET  =&gt; 0.7;
+</span><span class="">  275: Readonly::Scalar my $CONF_REGEX   =&gt; 0.7;
+</span><span class="">  276: 
+</span><span class="">  277: # The keys geocode_many() answers with besides the values themselves.  The map
+</span><span class="">  278: # and the counts share one hashref, so a value spelled like one of these would
+</span><span class="">  279: # overwrite what the name stands for, and it is refused by name instead
+</span><span class="">  280: Readonly::Array my @RESULT_KEYS =&gt; qw(lookups reads resolved unresolved unresolved_values);
+</span><span class="">  281: 
+</span><span class="">  282: # The backends geocode_many() reports its reads for: the slots of the facade
+</span><span class="">  283: # that hold them, and the name each is reported under.  The names are the short
+</span><span class="">  284: # vocabulary provenance() reports a result&#39;s backend in, so that the backend
+</span><span class="">  285: # that read a value and the backend a result came from are spelled the same way
+</span><span class="">  286: # and a caller can read the two together.
+</span><span class="">  287: Readonly::Hash my %_BACKEND_NAMES =&gt; (
+</span><span class="">  288: 	maxmind  =&gt; &#39;MaxMind&#39;,
+</span><span class="">  289: 	local    =&gt; &#39;Local&#39;,
+</span><span class="">  290: 	openaddr =&gt; &#39;OpenAddresses&#39;,
+</span><span class="">  291: );
+</span><span class="">  292: 
+</span><span class="">  293: # The scantext region hint is an ISO 3166-1 alpha-2 code, but it is appended to
+</span><span class="">  294: # each candidate as the country, and the OpenAddresses parser reads a trailing
+</span><span class="">  295: # &quot;CA&quot; as California, not Canada.  These regions are appended by name instead;
+</span><span class="">  296: # a region not listed here (GB, US) is a code the parser already understands.
+</span><span class="">  297: Readonly::Hash my %_REGION_COUNTRY =&gt; (
+</span><span class="">  298: 	AU =&gt; &#39;Australia&#39;,
+</span><span class="">  299: 	CA =&gt; &#39;Canada&#39;,
+</span><span class="">  300: 	IE =&gt; &#39;Ireland&#39;,
+</span><span class="">  301: );
+</span><span class="">  302: 
+</span><span class="">  303: # Stopwords excluded from word-window scantext searches.
+</span><span class="">  304: my %_COMMON_WORDS = map { $_ =&gt; 1 } qw(
+</span><span class="">  305: 	a age an and at be by cross for how i in is more of on or over pm
+</span><span class="">  306: 	road she side some the to was with
+</span><span class="">  307: );
+</span><span class="">  308: 
+</span><span class="">  309: =head1 METHODS
+</span><span class="">  310: 
+</span><span class="">  311: =head2 new
+</span><span class="">  312: 
+</span><span class="">  313: =head3 SYNOPSIS
+</span><span class="">  314: 
+</span><span class="">  315:     my $geo = Geo::Coder::Free-&gt;new();
+</span><span class="">  316:     my $geo = Geo::Coder::Free-&gt;new(openaddr =&gt; &#39;/data/openaddr&#39;);
+</span><span class="">  317:     my $geo = Geo::Coder::Free-&gt;new(directory =&gt; &#39;/data/maxmind&#39;);
+</span><span class="">  318: 
+</span><span class="">  319: =head3 DESCRIPTION
+</span><span class="">  320: 
+</span><span class="">  321: Constructor.  Accepts a hash or hashref of options.  If called without
+</span><span class="">  322: C&lt;openaddr&gt;, the module checks C&lt;$ENV{OPENADDR_HOME}&gt; before giving up.
+</span><span class="">  323: 
+</span><span class="">  324: If called on an existing object instance (C&lt;&lt; $clone = $geo-&gt;new() &gt;&gt;), returns
+</span><span class="">  325: a B&lt;shallow clone&gt;.  All scalar fields are copied by value, but reference-type
+</span><span class="">  326: fields (C&lt;alternatives&gt;, C&lt;scantext_misses&gt;, C&lt;maxmind&gt;, C&lt;openaddr&gt;) share the
+</span><span class="">  327: same underlying object or hashref between the original and the clone.  Mutations
+</span><span class="">  328: to those shared references are immediately visible in both objects.
+</span><span class="">  329: 
+</span><span class="">  330: =head3 API SPECIFICATION
+</span><span class="">  331: 
+</span><span class="">  332: =head4 input
+</span><span class="">  333: 
+</span><span class="">  334:     # Input schema (Params::Validate::Strict)
+</span><span class="">  335:     openaddr  =&gt; { type =&gt; &#39;scalar&#39;, optional =&gt; 1 }                          # path to OpenAddresses/WOF data dir
+</span><span class="">  336:     directory =&gt; { type =&gt; &#39;scalar&#39;, optional =&gt; 1 }                          # path to MaxMind/GeoNames files
+</span><span class="">  337:     cache     =&gt; { type =&gt; &#39;object&#39;, optional =&gt; 1, can =&gt; [&#39;get&#39;, &#39;set&#39;] }   # CHI-compatible cache object
+</span><span class="">  338:     libpostal =&gt; { type =&gt; &#39;boolean&#39;, optional =&gt; 1, default =&gt; 1 }           # false: OpenAddresses never uses Geo::libpostal
+</span><span class="">  339: 
+</span><span class="">  340: C&lt;libpostal&gt; is passed to L&lt;Geo::Coder::Free::OpenAddresses&gt;; see its
+</span><span class="">  341: &quot;Optional modules&quot; section for why you might turn it off.
+</span><span class="">  342: 
+</span><span class="">  343: The domain of each parameter:
+</span><span class="">  344: 
+</span><span class="">  345: =over 4
+</span><span class="">  346: 
+</span><span class="">  347: =item * C&lt;openaddr&gt; - an existing, readable directory.  A directory that does
+</span><span class="">  348: not exist, or a file, croaks C&lt;Can&#39;t find the directory&gt;.  Absent or C&lt;undef&gt;
+</span><span class="">  349: falls back to C&lt;OPENADDR_HOME&gt;; C&lt;&#39;&#39;&gt; or C&lt;&#39;0&#39;&gt; configures no backend, and beats
+</span><span class="">  350: C&lt;OPENADDR_HOME&gt;.
+</span><span class="">  351: 
+</span><span class="">  352: =item * C&lt;directory&gt; - an existing directory.  A directory that does not exist,
+</span><span class="">  353: or a file, croaks C&lt;directory ... doesn&#39;t exist&gt;.  Absent means the one beside
+</span><span class="">  354: the module.
+</span><span class="">  355: 
+</span><span class="">  356: =item * C&lt;libpostal&gt; - false turns it off; absent or C&lt;undef&gt; is true.
+</span><span class="">  357: 
+</span><span class="">  358: =item * C&lt;cache&gt; - absent or C&lt;undef&gt; means the facade holds none.
+</span><span class="">  359: 
+</span><span class="">  360: =item * The arguments - nothing, an even list or a hashref.  An odd list croaks
+</span><span class="">  361: C&lt;Usage:&gt;.  Called as a function with arguments, it warns and returns C&lt;undef&gt;.
+</span><span class="">  362: 
+</span><span class="">  363: =back
+</span><span class="">  364: 
+</span><span class="">  365: =head4 output
+</span><span class="">  366: 
+</span><span class="">  367:     # Output schema (Return::Set)
+</span><span class="">  368:     { type =&gt; &#39;object&#39;, isa =&gt; &#39;Geo::Coder::Free&#39; }
+</span><span class="">  369: 
+</span><span class="">  370: =head3 EXAMPLE
+</span><span class="">  371: 
+</span><span class="">  372:     use Geo::Coder::Free;
+</span><span class="">  373: 
+</span><span class="">  374:     # Minimal - uses only the bundled MaxMind data:
+</span><span class="">  375:     my $geo = Geo::Coder::Free-&gt;new();
+</span><span class="">  376: 
+</span><span class="">  377:     # Full - also searches OpenAddresses/WOF:
+</span><span class="">  378:     my $geo = Geo::Coder::Free-&gt;new(openaddr =&gt; $ENV{OPENADDR_HOME});
+</span><span class="">  379: 
+</span><span class="">  380: =head3 MESSAGES
+</span><span class="">  381: 
+</span><span class="">  382:     use -&gt;new() not ::new()   Called as a function; use arrow syntax.
+</span><span class="">  383: 
+</span><span class="">  384: =cut
+</span><span class="">  385: 
+</span><span class="">  386: sub new {
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">387 → 392 → 406</span></span>  387: 	my $class = shift;
+</span><span class="">  388: 
+</span><span class="">  389: 	my $params = Params::Get::get_params(undef, @_) // {};
+</span><span class="">  390: 
+</span><span class="">  391: 	# Called as a function (Geo::Coder::Free::new) rather than a method
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  392: 	if (!defined($class)) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  393: 		if (keys %{$params}) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class=""><a href="../../../../cpd_html/lib/Geo/Coder/Free/Local.pm.html" class="cpd-dot" title="Duplicate: lib/Geo/Coder/Free/Local.pm:830" target="_blank">&#9670;</a>  394: 			Carp::carp(_i18n(&#39;use_arrow_new&#39;, __PACKAGE__));
+</span><span class=""><a href="../../../../cpd_html/lib/Geo/Coder/Free/Local.pm.html" class="cpd-dot" title="Duplicate: lib/Geo/Coder/Free/Local.pm:830" target="_blank">&#9670;</a>  395: 			return;
+</span><span class=""><a href="../../../../cpd_html/lib/Geo/Coder/Free/Local.pm.html" class="cpd-dot" title="Duplicate: lib/Geo/Coder/Free/Local.pm:830" target="_blank">&#9670;</a>  396: 		}
+</span><span class=""><a href="../../../../cpd_html/lib/Geo/Coder/Free/Local.pm.html" class="cpd-dot" title="Duplicate: lib/Geo/Coder/Free/Local.pm:830" target="_blank">&#9670;</a>  397: 		$class = __PACKAGE__;	# FIXME: only works with no arguments
+</span><span class=""><a href="../../../../cpd_html/lib/Geo/Coder/Free/Local.pm.html" class="cpd-dot" title="Duplicate: lib/Geo/Coder/Free/Local.pm:830" target="_blank">&#9670;</a>  398: 	} elsif (Scalar::Util::blessed($class)) {
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."><a href="../../../../cpd_html/lib/Geo/Coder/Free/Local.pm.html" class="cpd-dot" title="Duplicate: lib/Geo/Coder/Free/Local.pm:830" target="_blank">&#9670;</a>  399: 		return bless { %{$class}, %{$params} }, ref($class);
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""><a href="../../../../cpd_html/lib/Geo/Coder/Free/Local.pm.html" class="cpd-dot" title="Duplicate: lib/Geo/Coder/Free/Local.pm:830" target="_blank">&#9670;</a>  400: 	}
+</span><span class=""><a href="../../../../cpd_html/lib/Geo/Coder/Free/Local.pm.html" class="cpd-dot" title="Duplicate: lib/Geo/Coder/Free/Local.pm:830" target="_blank">&#9670;</a>  401: 
+</span><span class=""><a href="../../../../cpd_html/lib/Geo/Coder/Free/Local.pm.html" class="cpd-dot" title="Duplicate: lib/Geo/Coder/Free/Local.pm:830" target="_blank">&#9670;</a>  402: 	# Populate the alternatives map once from __DATA__ and cache it
+</span><span class=""><a href="../../../../cpd_html/lib/Geo/Coder/Free/Local.pm.html" class="cpd-dot" title="Duplicate: lib/Geo/Coder/Free/Local.pm:830" target="_blank">&#9670;</a>  403: 	# across all instances.  Each line is &quot;from = to&quot;; the text either side
+</span><span class="">  404: 	# is kept as written (Config::Auto, used before, split a value into words,
+</span><span class="">  405: 	# so &quot;Borough of North Tyneside&quot; became &quot;Borough, of, North, Tyneside&quot;).
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">406 → 406 → 420</span></span>  406: 	if (!$alternatives) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  407: 		$alternatives = {};
+</span><span class="">  408: 		# The caller&#39;s $/ says nothing about how this file is laid out
+</span><span class="">  409: 		local $/ = &quot;\n&quot;;
+</span><span class="">  410: 		while (my $line = &lt;DATA&gt;) {
+</span><span class="">  411: 			next if $line =~ /^\s*(#|$)/;
+</span><span class="">  412: 			my ($from, $to) = split /\s*=\s*/, $line, 2;
+</span><span class="">  413: 			next unless defined($to);
+</span><span class="">  414: 			s/^\s+|\s+$//g for $from, $to;
+</span><span class="">  415: 			$alternatives-&gt;{$from} = $to if length($from) &amp;&amp; length($to);
+</span><span class="">  416: 		}
+</span><span class="">  417: 	}
+</span><span class="">  418: 
+</span><span class="">  419: 	# Resolve OPENADDR_HOME before Object::Configure so plug-ins can see it
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">420 → 420 → 424</span></span>  420: 	if (!defined($params-&gt;{&#39;openaddr&#39;}) &amp;&amp; $ENV{&#39;OPENADDR_HOME&#39;}) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  421: 		$params-&gt;{&#39;openaddr&#39;} = $ENV{&#39;OPENADDR_HOME&#39;};
+</span><span class="">  422: 	}
+</span><span class="">  423: 
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">424 → 432 → 435</span></span>  424: 	$params = Object::Configure::configure($class, $params);
+</span><span class="">  425: 
+</span><span class="">  426: 	my $rc = {
+</span><span class="">  427: 		%{$params},
+</span><span class="">  428: 		maxmind      =&gt; Geo::Coder::Free::MaxMind-&gt;new($params),
+</span><span class="">  429: 		alternatives =&gt; $alternatives,
+</span><span class="">  430: 	};
+</span><span class="">  431: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  432: 	if ($params-&gt;{&#39;openaddr&#39;}) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  433: 		$rc-&gt;{&#39;openaddr&#39;} = Geo::Coder::Free::OpenAddresses-&gt;new(id =&gt; &#39;md5&#39;, %{$params});
+</span><span class="">  434: 	}
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch."><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">435 → 435 → 439</span></span>  435: 	if (my $cache = $params-&gt;{&#39;cache&#39;}) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_435_2: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  436: 		$rc-&gt;{&#39;cache&#39;} = $cache;
+</span><span class="">  437: 	}
+</span><span class="">  438: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  439: 	return bless $rc, $class;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  440: }
+</span><span class="">  441: 
+</span><span class="">  442: =head2 valid_location
+</span><span class="">  443: 
+</span><span class="">  444: =head3 SYNOPSIS
+</span><span class="">  445: 
+</span><span class="">  446:     if ($geo-&gt;valid_location($row-&gt;{&#39;place&#39;})) {
+</span><span class="">  447:         push @found, $geo-&gt;geocode(location =&gt; $row-&gt;{&#39;place&#39;});
+</span><span class="">  448:     }
+</span><span class="">  449: 
+</span><span class="">  450: =head3 DESCRIPTION
+</span><span class="">  451: 
+</span><span class="">  452: Answers whether a string is something this module will even try to look up.
+</span><span class="">  453: It is the public form of the rule C&lt;geocode()&gt; applies before it touches a
+</span><span class="">  454: backend, so a caller working down a spreadsheet column can skip a row whose
+</span><span class="">  455: value is a bare number - or is empty - instead of catching the croak that
+</span><span class="">  456: would otherwise kill the whole run.  That rule is defined once, in
+</span><span class="">  457: L&lt;Geo::Location::Predicate&gt;, and the backends apply it too: what
+</span><span class="">  458: C&lt;valid_location()&gt; refuses is refused wherever it is looked up.
+</span><span class="">  459: 
+</span><span class="">  460: Only that cheap syntactic test is answered.  A true result means the string is
+</span><span class="">  461: not disqualified, B&lt;not&gt; that a backend knows it: C&lt;&#39;Ramsgate, Kent&#39;&gt; is valid
+</span><span class="">  462: and may still find nothing, while C&lt;&#39;0044&#39;&gt; is invalid and is never looked up.
+</span><span class="">  463: The rule rejects a string of digits only, which is what a numeric column holds
+</span><span class="">  464: when the wrong column has been read, so anything with a non-digit in it counts
+</span><span class="">  465: as valid - C&lt;&#39;3.14&#39;&gt; and C&lt;&#39;-&#39;&gt; included.  C&lt;undef&gt;, C&lt;&#39;&#39;&gt; and a reference are
+</span><span class="">  466: not valid.
+</span><span class="">  467: 
+</span><span class="">  468: =head3 API SPECIFICATION
+</span><span class="">  469: 
+</span><span class="">  470: =head4 input
+</span><span class="">  471: 
+</span><span class="">  472:     location =&gt; { type =&gt; &#39;scalar&#39;, optional =&gt; 1 }  # the string to test
+</span><span class="">  473: 
+</span><span class="">  474: =over 4
+</span><span class="">  475: 
+</span><span class="">  476: =item * False: C&lt;undef&gt;, C&lt;&#39;&#39;&gt;, a reference, and a string only of digits of any
+</span><span class="">  477: length.  A digit is a Unicode decimal digit, so C&lt;&quot;\x{661}&quot;&gt; counts as one.
+</span><span class="">  478: 
+</span><span class="">  479: =item * True: anything with a non-digit in it.  The shortest are one character
+</span><span class="">  480: long.  C&lt;&#39;-&#39;&gt;, C&lt;&#39; &#39;&gt;, C&lt;&#39;3.14&#39;&gt;, C&lt;&quot;1\n&quot;&gt;, a zero byte and any non-ASCII letter,
+</span><span class="">  481: emoji or control character are all true.  No maximum length applies.
+</span><span class="">  482: 
+</span><span class="">  483: =back
+</span><span class="">  484: 
+</span><span class="">  485: =head4 output
+</span><span class="">  486: 
+</span><span class="">  487:     { type =&gt; &#39;boolean&#39; }  # false for undef, &#39;&#39; and a digit-only string
+</span><span class="">  488: 
+</span><span class="">  489: =head3 EXAMPLE
+</span><span class="">  490: 
+</span><span class="">  491:     my $geo = Geo::Coder::Free-&gt;new();
+</span><span class="">  492: 
+</span><span class="">  493:     $geo-&gt;valid_location(&#39;Ramsgate, Kent&#39;);   # true
+</span><span class="">  494:     $geo-&gt;valid_location(&#39;0044&#39;);             # false - never a location
+</span><span class="">  495:     $geo-&gt;valid_location(&#39;&#39;);                 # false
+</span><span class="">  496:     $geo-&gt;valid_location(undef);              # false
+</span><span class="">  497: 
+</span><span class="">  498: Accepts the three calling conventions the rest of this module does:
+</span><span class="">  499: 
+</span><span class="">  500:     $geo-&gt;valid_location(&#39;0044&#39;);
+</span><span class="">  501:     Geo::Coder::Free-&gt;valid_location(&#39;0044&#39;);
+</span><span class="">  502:     Geo::Coder::Free::valid_location(&#39;0044&#39;);
+</span><span class="">  503: 
+</span><span class="">  504: =cut
+</span><span class="">  505: 
+</span><span class="">  506: sub valid_location {
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">507 → 513 → 521</span></span>  507: 	my $self = shift;
+</span><span class="">  508: 
+</span><span class="">  509: 	# The location is whichever argument is not the invocant, so that the
+</span><span class="">  510: 	# predicate reads the same whether it is called on an instance, on the
+</span><span class="">  511: 	# class or as a plain function.
+</span><span class="">  512: 	my $location;
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  513: 	if (ref($self)) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  514: 		$location = shift;
+</span><span class="">  515: 	} elsif (@_) {
+</span><span class="">  516: 		$location = shift;
+</span><span class="">  517: 	} elsif (defined($self) &amp;&amp; $self ne __PACKAGE__) {
+</span><span class="">  518: 		$location = $self;
+</span><span class="">  519: 	}
+</span><span class="">  520: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  521: 	return _valid_location($location) ? 1 : 0;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  522: }
+</span><span class="">  523: 
+</span><span class="">  524: =head2 geocode
+</span><span class="">  525: 
+</span><span class="">  526: =head3 SYNOPSIS
+</span><span class="">  527: 
+</span><span class="">  528:     # Standard lookup (returns a Geo::Location::Point or undef)
+</span><span class="">  529:     my $pt = $geo-&gt;geocode(location =&gt; &#39;Ramsgate, Kent, UK&#39;);
+</span><span class="">  530:     printf &quot;lat=%.6f lon=%.6f\n&quot;, $pt-&gt;lat(), $pt-&gt;long();
+</span><span class="">  531: 
+</span><span class="">  532:     # Scantext - returns a list of Geo::Location::Point objects
+</span><span class="">  533:     my @hits = $geo-&gt;geocode(
+</span><span class="">  534:         scantext     =&gt; &#39;She lived in Ramsgate, Kent.&#39;,
+</span><span class="">  535:         region       =&gt; &#39;GB&#39;,
+</span><span class="">  536:         ignore_words =&gt; [qw(lived)],
+</span><span class="">  537:     );
+</span><span class="">  538: 
+</span><span class="">  539:     # Invocation flexibility (all equivalent)
+</span><span class="">  540:     $geo-&gt;geocode(&#39;Ramsgate, Kent, UK&#39;);
+</span><span class="">  541:     $geo-&gt;geocode({ location =&gt; &#39;Ramsgate, Kent, UK&#39; });
+</span><span class="">  542:     $geo-&gt;geocode(location =&gt; &#39;Ramsgate, Kent, UK&#39;);
+</span><span class="">  543: 
+</span><span class="">  544:     # A batch caller with a dirty column: skip the row, do not kill the run
+</span><span class="">  545:     for my $place (@column) {
+</span><span class="">  546:         my $pt = $geo-&gt;geocode(location =&gt; $place, on_error =&gt; &#39;undef&#39;);
+</span><span class="">  547:         next unless defined $pt;
+</span><span class="">  548:         push @found, $pt;
+</span><span class="">  549:     }
+</span><span class="">  550: 
+</span><span class="">  551: =head3 DESCRIPTION
+</span><span class="">  552: 
+</span><span class="">  553: A location or a scantext that is not a location at all - a bare number, such as
+</span><span class="">  554: the C&lt;0044&gt; a numeric column holds - is refused before any backend is
+</span><span class="">  555: touched.  C&lt;valid_location()&gt; answers the same question, so a caller can filter
+</span><span class="">  556: first; C&lt;on_error&gt; chooses what happens when one gets through anyway:
+</span><span class="">  557: 
+</span><span class="">  558: =over 4
+</span><span class="">  559: 
+</span><span class="">  560: =item * C&lt;&#39;croak&#39;&gt; (the default) - C&lt;Carp::croak&gt;, the behaviour every existing
+</span><span class="">  561: caller already has.
+</span><span class="">  562: 
+</span><span class="">  563: =item * C&lt;&#39;undef&#39;&gt; - return C&lt;undef&gt;, so one bad row in a spreadsheet column is
+</span><span class="">  564: skipped rather than ending the run.  It changes the answer for B&lt;only&gt; the two
+</span><span class="">  565: documented input errors below; an exception from a backend is still an
+</span><span class="">  566: exception, and a malformed argument list still croaks.
+</span><span class="">  567: 
+</span><span class="">  568: =back
+</span><span class="">  569: 
+</span><span class="">  570: The option is deliberately narrow, so a batch caller wants C&lt;valid_location()&gt;
+</span><span class="">  571: with it: that predicate answers false for C&lt;undef&gt; and C&lt;&#39;&#39;&gt; as well, which are
+</span><span class="">  572: the other two things an empty cell holds.  A call with neither a location nor a
+</span><span class="">  573: scantext is a usage error rather than an input error - the same croak as calling
+</span><span class="">  574: C&lt;geocode()&gt; with no arguments - and stays a croak on either setting.
+</span><span class="">  575: 
+</span><span class="">  576: =head3 API SPECIFICATION
+</span><span class="">  577: 
+</span><span class="">  578: =head4 input
+</span><span class="">  579: 
+</span><span class="">  580:     # Input schema (Params::Validate::Strict) - at least one of location or scantext is required
+</span><span class="">  581:     location     =&gt; { type =&gt; &#39;scalar&#39;,   optional =&gt; 1, matches =&gt; qr/\A(?=.*\D).+\z/s }  # address string
+</span><span class="">  582:     scantext     =&gt; { type =&gt; &#39;scalar&#39;,   optional =&gt; 1, matches =&gt; qr/\A(?=.*\D).+\z/s }  # free text to scan for place names
+</span><span class="">  583:     region       =&gt; { type =&gt; &#39;scalar&#39;,   optional =&gt; 1 }  # ISO 3166-1 alpha-2 country code hint
+</span><span class="">  584:     ignore_words =&gt; { type =&gt; &#39;arrayref&#39;, optional =&gt; 1 }  # words to suppress during scantext scan
+</span><span class="">  585:     on_error     =&gt; { type =&gt; &#39;scalar&#39;,   optional =&gt; 1, memberof =&gt; [&#39;croak&#39;, &#39;undef&#39;] }  # &#39;croak&#39; (default) or &#39;undef&#39;
+</span><span class="">  586: 
+</span><span class="">  587: The domain of each parameter:
+</span><span class="">  588: 
+</span><span class="">  589: =over 4
+</span><span class="">  590: 
+</span><span class="">  591: =item * C&lt;location&gt; - a string with a non-digit in it, from one character up; no
+</span><span class="">  592: maximum length applies.  It reaches the backends unchanged, whatever its
+</span><span class="">  593: characters.  C&lt;&#39;&#39;&gt; finds nothing and is not an error; C&lt;undef&gt; counts as absent.
+</span><span class="">  594: A string only of digits, or a reference, croaks C&lt;invalid location to geocode()&gt;.
+</span><span class="">  595: 
+</span><span class="">  596: =item * C&lt;scantext&gt; - the same partitions as C&lt;location&gt;, with the message
+</span><span class="">  597: C&lt;invalid scantext to geocode()&gt;.  Without OpenAddresses it is not looked at and
+</span><span class="">  598: finds nothing.
+</span><span class="">  599: 
+</span><span class="">  600: =item * C&lt;location&gt; and C&lt;scantext&gt; together - both are checked.  With
+</span><span class="">  601: OpenAddresses the scantext is searched, and without it the location is.
+</span><span class="">  602: 
+</span><span class="">  603: =item * C&lt;region&gt; - any string; nothing is refused.  C&lt;CA&gt;, C&lt;AU&gt; and C&lt;IE&gt; are
+</span><span class="">  604: appended to a scantext candidate by name, in either case.  Any other two letters
+</span><span class="">  605: are appended in upper case, and any other value as written.  C&lt;&#39;&#39;&gt; and C&lt;&#39;0&#39;&gt;
+</span><span class="">  606: append nothing.  A scantext that found nothing is remembered per C&lt;region&gt; and
+</span><span class="">  607: C&lt;ignore_words&gt;, as long as a miss in L&lt;Geo::Coder::Free::MissCache&gt; lasts and
+</span><span class="">  608: until L&lt;/clear_miss_cache&gt;.
+</span><span class="">  609: 
+</span><span class="">  610: =item * C&lt;ignore_words&gt; - an arrayref of words, matched in any case.  A false
+</span><span class="">  611: value is the same as absent.  With OpenAddresses, anything else true dies with
+</span><span class="">  612: perl&#39;s own C&lt;ARRAY&gt; reference error during a scantext scan; without it the value
+</span><span class="">  613: is not looked at.
+</span><span class="">  614: 
+</span><span class="">  615: =item * C&lt;on_error&gt; - exactly C&lt;&#39;croak&#39;&gt; or C&lt;&#39;undef&#39;&gt;, in lower case; C&lt;undef&gt; is
+</span><span class="">  616: C&lt;&#39;croak&#39;&gt;.  Anything else, C&lt;&#39;&#39;&gt; included, croaks C&lt;on_error must be ...&gt;, and
+</span><span class="">  617: that is reported before a bad location or scantext.
+</span><span class="">  618: 
+</span><span class="">  619: =item * The arguments - a bare string, an even list or a hashref.  No arguments, a
+</span><span class="">  620: lone C&lt;undef&gt;, an empty hashref, a reference other than a hashref, an odd list
+</span><span class="">  621: longer than one, or options with neither a location nor a scantext croak C&lt;Usage:&gt;.
+</span><span class="">  622: 
+</span><span class="">  623: =back
+</span><span class="">  624: 
+</span><span class="">  625: =head4 output
+</span><span class="">  626: 
+</span><span class="">  627:     # Output schema (Return::Set)
+</span><span class="">  628:     # scalar context: { type =&gt; &#39;object&#39;,   isa =&gt; &#39;Geo::Location::Point&#39;, optional =&gt; 1 }
+</span><span class="">  629:     # list context:   { type =&gt; &#39;arrayref&#39;, of  =&gt; { isa =&gt; &#39;Geo::Location::Point&#39; } }
+</span><span class="">  630: 
+</span><span class="">  631: =head4 provenance
+</span><span class="">  632: 
+</span><span class="">  633: Every result carries C&lt;geocoder&gt;, C&lt;database&gt;, C&lt;confidence&gt; and C&lt;accuracy&gt;
+</span><span class="">  634: which distribution produced
+</span><span class="">  635: it, which backend answered, how good the match was, and how precise the
+</span><span class="">  636: coordinate is.  C&lt;provenance()&gt; reads the four back.  C&lt;location&gt; is set by every
+</span><span class="">  637: path but the MaxMind cities one, and C&lt;text&gt; only by a scantext lookup; C&lt;lat&gt;,
+</span><span class="">  638: C&lt;long&gt; and C&lt;lng&gt; come from the value object itself.
+</span><span class="">  639: 
+</span><span class="">  640: =head3 MESSAGES
+</span><span class="">  641: 
+</span><span class="">  642:     Usage: ...::geocode(...)        No location or scantext argument given.
+</span><span class="">  643:     invalid location to geocode()   location is purely numeric.
+</span><span class="">  644:     invalid scantext to geocode()   scantext is purely numeric.
+</span><span class="">  645:     on_error must be ...            on_error is neither &#39;croak&#39; nor &#39;undef&#39;.
+</span><span class="">  646: 
+</span><span class="">  647: =head3 PSEUDOCODE
+</span><span class="">  648: 
+</span><span class="">  649:     if self is not a blessed object -&gt; delegate to new()-&gt;geocode(@args)
+</span><span class="">  650:     normalise @_ into %params
+</span><span class="">  651:     validate: on_error is &#39;croak&#39; or &#39;undef&#39; (croak if not)
+</span><span class="">  652:     validate: location is not purely numeric; scantext is not purely numeric
+</span><span class="">  653:               (undef instead of croaking when on_error is &#39;undef&#39;)
+</span><span class="">  654:     if openaddr backend is available:
+</span><span class="">  655:         if scantext:
+</span><span class="">  656:             try the raw scantext string as a direct location
+</span><span class="">  657:             build stopword set from %_COMMON_WORDS + ignore_words param
+</span><span class="">  658:             try 3-word windows (triplets) at confidence 0.8
+</span><span class="">  659:             try 2-word windows (duplets) at confidence 0.7
+</span><span class="">  660:             try the address-pattern regex at confidence 0.7
+</span><span class="">  661:             try region-specific address finders (GB / US / CA / IE)
+</span><span class="">  662:             mark scantext as a miss; return undef
+</span><span class="">  663:         else:
+</span><span class="">  664:             try openaddr backend
+</span><span class="">  665:             try local backend
+</span><span class="">  666:             try __DATA__ alternatives map
+</span><span class="">  667:     try maxmind backend for location lookups
+</span><span class="">  668:     croak if no scantext and no location
+</span><span class="">  669: 
+</span><span class="">  670: =cut
+</span><span class="">  671: 
+</span><span class="">  672: sub geocode {
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">673 → 676 → 689</span></span>  673: 	my $self = shift;
+</span><span class="">  674: 
+</span><span class="">  675: 	# Handle being called as a function rather than a method
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  676: 	if (!ref($self)) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  677: 		if (scalar @_) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="survived-2 tooltip" data-tooltip="Boolean logic mutation survived. Add tests covering both true and false paths. Return value mutation survived. Add tests asserting exact return values.">  678: 			return __PACKAGE__-&gt;new()-&gt;geocode(@_);
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
+					<ul>
+				<li><b>BOOL_NEGATE_678_4: Negate boolean return expression</b><br>MEDIUM: Add tests asserting both true and false outcomes
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boolean branch test suggestion
+ok( !func(INPUT), &#39;Verify boolean branch behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>RETURN_UNDEF_678_4: Replace return expression with undef</b><br>LOW: Mutation survived, but impact may be minor
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Return value assertion
+is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class="">  679: 		} elsif (!defined($self)) {
+</span><span class="">  680: 			Carp::croak(_i18n(&#39;usage_geocode&#39;, __PACKAGE__));
+</span><span class="">  681: 		} elsif ($self eq __PACKAGE__) {
+</span><span class="">  682: 			Carp::croak(_i18n(&#39;usage_geocode&#39;, $self));
+</span><span class="">  683: 		}
+</span><span class="survived-2 tooltip" data-tooltip="Boolean logic mutation survived. Add tests covering both true and false paths. Return value mutation survived. Add tests asserting exact return values.">  684: 		return __PACKAGE__-&gt;new()-&gt;geocode($self);
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
+					<ul>
+				<li><b>BOOL_NEGATE_684_3: Negate boolean return expression</b><br>MEDIUM: Add tests asserting both true and false outcomes
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boolean branch test suggestion
+ok( !func(INPUT), &#39;Verify boolean branch behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>RETURN_UNDEF_684_3: Replace return expression with undef</b><br>LOW: Mutation survived, but impact may be minor
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Return value assertion
+is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class="">  685: 	} elsif (ref($self) eq &#39;HASH&#39;) {
+</span><span class="survived-2 tooltip" data-tooltip="Return value mutation survived. Add tests asserting exact return values. Boolean logic mutation survived. Add tests covering both true and false paths.">  686: 		return __PACKAGE__-&gt;new()-&gt;geocode($self);
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
+					<ul>
+				<li><b>BOOL_NEGATE_686_3: Negate boolean return expression</b><br>MEDIUM: Add tests asserting both true and false outcomes
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boolean branch test suggestion
+ok( !func(INPUT), &#39;Verify boolean branch behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>RETURN_UNDEF_686_3: Replace return expression with undef</b><br>LOW: Mutation survived, but impact may be minor
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Return value assertion
+is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class="">  687: 	}
+</span><span class="">  688: 
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">689 → 705 → 709</span></span>  689: 	my %params = _normalize_args(_i18n(&#39;usage_geocode&#39;, __PACKAGE__), &#39;location&#39;, @_);
+</span><span class="">  690: 
+</span><span class="">  691: 	# What to do with an input this module rejects before it touches a backend.
+</span><span class="">  692: 	# &#39;croak&#39; is the historical behaviour and stays the default, so no existing
+</span><span class="">  693: 	# caller changes; &#39;undef&#39; is for a batch caller working down a dirty column,
+</span><span class="">  694: 	# which wants the row skipped rather than the whole run killed.  Only the two
+</span><span class="">  695: 	# input errors below consult it: a backend that throws still throws, because
+</span><span class="">  696: 	# nothing here is wrapped in an eval
+</span><span class="">  697: 	my $on_error = $params{&#39;on_error&#39;} // &#39;croak&#39;;
+</span><span class="">  698: 	Carp::croak(_i18n(&#39;invalid_on_error&#39;, __PACKAGE__, $on_error))
+</span><span class="">  699: 		unless $on_error eq &#39;croak&#39; || $on_error eq &#39;undef&#39;;
+</span><span class="">  700: 
+</span><span class="">  701: 	# Reject pure-numeric inputs early - they are never valid addresses.
+</span><span class="">  702: 	# The rule is Geo::Location::Predicate&#39;s, the same one the backends
+</span><span class="">  703: 	# apply, and valid_location() answers it in public, so a caller can
+</span><span class="">  704: 	# pre-filter with it and never reach this croak at all.
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  705: 	if (defined($params{&#39;location&#39;}) &amp;&amp; !_valid_location($params{&#39;location&#39;})) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  706: 		return if !length($params{&#39;location&#39;}) || ($on_error eq &#39;undef&#39;);
+</span><span class="">  707: 		Carp::croak(_i18n(&#39;invalid_location&#39;, __PACKAGE__, $params{&#39;location&#39;}));
+</span><span class="">  708: 	}
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">709 → 709 → 714</span></span>  709: 	if (defined($params{&#39;scantext&#39;}) &amp;&amp; !_valid_location($params{&#39;scantext&#39;})) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  710: 		return if !length($params{&#39;scantext&#39;}) || ($on_error eq &#39;undef&#39;);
+</span><span class="">  711: 		Carp::croak(_i18n(&#39;invalid_scantext&#39;, __PACKAGE__, $params{&#39;scantext&#39;}));
+</span><span class="">  712: 	}
+</span><span class="">  713: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">714 → 714 → 855</span></span>  714: 	if ($self-&gt;{&#39;openaddr&#39;}) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  715: 		if (my $scantext = $params{&#39;scantext&#39;}) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  716: 			my $miss_key = _scantext_miss_key($scantext, $params{&#39;region&#39;}, $params{&#39;ignore_words&#39;});
+</span><span class="">  717: 			return if $self-&gt;_scantext_missed($miss_key);
+</span><span class="">  718: 
+</span><span class="">  719: 			# First try the whole scantext as a direct location lookup -
+</span><span class="">  720: 			# saves work when the text happens to be a valid address string.
+</span><span class="">  721: 			$self-&gt;{&#39;local&#39;} ||= Geo::Coder::Free::Local-&gt;new();
+</span><span class="">  722: 			my @direct = grep { defined }
+</span><span class="">  723: 				$self-&gt;{&#39;local&#39;}-&gt;geocode($scantext),
+</span><span class="">  724: 				$self-&gt;{&#39;openaddr&#39;}-&gt;geocode($scantext),
+</span><span class="">  725: 				$self-&gt;{&#39;maxmind&#39;}-&gt;geocode($scantext);
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  726: 			return wantarray ? @direct : $direct[0] if @direct;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  727: 
+</span><span class="">  728: 			my $region = $params{&#39;region&#39;};
+</span><span class="">  729: 			my $country = defined($region) ? ($_REGION_COUNTRY{uc $region} // $region) : undef;
+</span><span class="">  730: 			# An ISO code is upper case to the parsers, whatever it was given in
+</span><span class="">  731: 			$country = uc($country) if defined($country) &amp;&amp; ($country =~ /\A[a-z]{2}\z/);
+</span><span class="">  732: 
+</span><span class="">  733: 			# Build the effective stopword set.  When the caller supplies no
+</span><span class="">  734: 			# ignore_words we avoid copying %_COMMON_WORDS (which is immutable
+</span><span class="">  735: 			# at runtime) by using a reference to it directly.  Only when extra
+</span><span class="">  736: 			# words are needed do we allocate and populate a merged hash.
+</span><span class="">  737: 			my $ignore_words;
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  738: 			if (my $iw = $params{&#39;ignore_words&#39;}) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  739: 				my %merged = %_COMMON_WORDS;
+</span><span class="">  740: 				$merged{lc $_} = 1 for @{$iw};
+</span><span class="">  741: 				$ignore_words = \%merged;
+</span><span class="">  742: 			} else {
+</span><span class="">  743: 				$ignore_words = \%_COMMON_WORDS;
+</span><span class="">  744: 			}
+</span><span class="">  745: 
+</span><span class="">  746: 			# 3-word window search
+</span><span class="">  747: 			my @triplets = _find_word_ngrams($scantext, 3, $ignore_words);
+</span><span class="">  748: 			my $res = $self-&gt;_resolve_scan_candidates(\@triplets, $country, $CONF_TRIPLET, $scantext);
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  749: 			if (@{$res}) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="survived-2 tooltip" data-tooltip="Return value mutation survived. Add tests asserting exact return values. Boolean logic mutation survived. Add tests covering both true and false paths.">  750: 				return wantarray ? @{$res} : $res-&gt;[0];
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
+					<ul>
+				<li><b>BOOL_NEGATE_750_5: Negate boolean return expression</b><br>MEDIUM: Add tests asserting both true and false outcomes
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boolean branch test suggestion
+ok( !func(INPUT), &#39;Verify boolean branch behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>RETURN_UNDEF_750_5: Replace return expression with undef</b><br>LOW: Mutation survived, but impact may be minor
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Return value assertion
+is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class="">  751: 			}
+</span><span class="">  752: 
+</span><span class="">  753: 			# 2-word window search
+</span><span class="">  754: 			my @duplets = _find_word_ngrams($scantext, 2, $ignore_words);
+</span><span class="">  755: 			$res = $self-&gt;_resolve_scan_candidates(\@duplets, $country, $CONF_DUPLET, $scantext);
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  756: 			if (@{$res}) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="survived-2 tooltip" data-tooltip="Boolean logic mutation survived. Add tests covering both true and false paths. Return value mutation survived. Add tests asserting exact return values.">  757: 				return wantarray ? @{$res} : $res-&gt;[0];
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
+					<ul>
+				<li><b>BOOL_NEGATE_757_5: Negate boolean return expression</b><br>MEDIUM: Add tests asserting both true and false outcomes
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boolean branch test suggestion
+ok( !func(INPUT), &#39;Verify boolean branch behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>RETURN_UNDEF_757_5: Replace return expression with undef</b><br>LOW: Mutation survived, but impact may be minor
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Return value assertion
+is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class="">  758: 			}
+</span><span class="">  759: 
+</span><span class="">  760: 			# Regex-based address pattern - catches &quot;City, ST&quot;-style fragments.
+</span><span class="">  761: 			# Note: misses sentences like &quot;born May 21, 1937 in Noblesville, IN&quot;
+</span><span class="">  762: 			# because the pattern requires a capitalised word before the city.
+</span><span class="">  763: 			my @regex_matches = $scantext =~
+</span><span class="">  764: 				/\b(?:\d+\s+)?(?:[A-Z][a-z]+(?:\s+[A-Z][a-z]+)*\.?),\s*
+</span><span class="">  765: 				 (?:[A-Z][a-z]+(?:\s+[A-Z][a-z]+)*(?:,\s*[A-Z]{2,})*)\b/gx;
+</span><span class="">  766: 			my @places = grep { defined &amp;&amp; $_ ne &#39;&#39; } @regex_matches;
+</span><span class="">  767: 			$res = $self-&gt;_resolve_scan_candidates(\@places, $country, $CONF_REGEX, $scantext);
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  768: 			if (@{$res}) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  769: 				return wantarray ? @{$res} : $res-&gt;[0];
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  770: 			}
+</span><span class="">  771: 
+</span><span class="">  772: 			# Region-specific structured address patterns
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  773: 			if ($region) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  774: 				my @candidates;
+</span><span class="">  775: 				my $code = uc $region;
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  776: 				if    ($code eq &#39;GB&#39;) { @candidates = _find_gb_addresses($scantext) }
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  777: 				elsif ($code eq &#39;US&#39;) { @candidates = _find_us_addresses($scantext) }
+</span><span class="">  778: 				elsif ($code eq &#39;CA&#39;) { @candidates = _find_ca_addresses($scantext) }
+</span><span class="">  779: 				# Irish addresses are written in the same comma-separated
+</span><span class="">  780: 				# &quot;street, town, county, country&quot; form as British ones
+</span><span class="">  781: 				elsif ($code eq &#39;IE&#39;) { @candidates = _find_gb_addresses($scantext) }
+</span><span class="">  782: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  783: 				if (@candidates) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  784: 					my @regional;
+</span><span class="">  785: 					for my $candidate (@candidates) {
+</span><span class="">  786: 						next if $ignore_words-&gt;{lc $candidate};
+</span><span class="">  787: 						my @hits = grep { defined }
+</span><span class="">  788: 							$self-&gt;{&#39;openaddr&#39;}-&gt;geocode(&quot;$candidate, $country&quot;);
+</span><span class="">  789: 						push @regional, @hits if @hits;
+</span><span class="">  790: 					}
+</span><span class="survived-2 tooltip" data-tooltip="Boolean logic mutation survived. Add tests covering both true and false paths. Return value mutation survived. Add tests asserting exact return values.">  791: 					return wantarray ? @regional : $regional[0] if @regional;
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
+					<ul>
+				<li><b>BOOL_NEGATE_791_6: Negate boolean return expression</b><br>MEDIUM: Add tests asserting both true and false outcomes
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boolean branch test suggestion
+ok( !func(INPUT), &#39;Verify boolean branch behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>RETURN_UNDEF_791_6: Replace return expression with undef</b><br>LOW: Mutation survived, but impact may be minor
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Return value assertion
+is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class="">  792: 				}
+</span><span class="">  793: 			}
+</span><span class="">  794: 
+</span><span class="">  795: 			$self-&gt;_remember_scantext_miss($miss_key);
+</span><span class="">  796: 			return;
+</span><span class="">  797: 		}
+</span><span class="">  798: 
+</span><span class="">  799: 		# Standard (non-scantext) lookup path
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  800: 		if (wantarray) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  801: 			my @rc = $self-&gt;{&#39;openaddr&#39;}-&gt;geocode(\%params);
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  802: 			return @rc if @rc &amp;&amp; $rc[0];
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  803: 			$self-&gt;{&#39;local&#39;} ||= Geo::Coder::Free::Local-&gt;new();
+</span><span class="">  804: 			@rc = $self-&gt;{&#39;local&#39;}-&gt;geocode(\%params);
+</span><span class="survived-2 tooltip" data-tooltip="Boolean logic mutation survived. Add tests covering both true and false paths. Return value mutation survived. Add tests asserting exact return values.">  805: 			return @rc if @rc &amp;&amp; $rc[0];
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
+					<ul>
+				<li><b>BOOL_NEGATE_805_4: Negate boolean return expression</b><br>MEDIUM: Add tests asserting both true and false outcomes
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boolean branch test suggestion
+ok( !func(INPUT), &#39;Verify boolean branch behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>RETURN_UNDEF_805_4: Replace return expression with undef</b><br>LOW: Mutation survived, but impact may be minor
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Return value assertion
+is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class="">  806: 		} else {
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  807: 			if (my $rc = $self-&gt;{&#39;openaddr&#39;}-&gt;geocode(\%params)) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  808: 				return $rc;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  809: 			}
+</span><span class="">  810: 			$self-&gt;{&#39;local&#39;} ||= Geo::Coder::Free::Local-&gt;new();
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  811: 			if (my $rc = $self-&gt;{&#39;local&#39;}-&gt;geocode(\%params)) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  812: 				return $rc;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  813: 			}
+</span><span class="">  814: 		}
+</span><span class="">  815: 
+</span><span class="">  816: 		# Try the alternatives table - hand-curated mappings for locations that
+</span><span class="">  817: 		# the databases have under slightly different names.
+</span><span class="">  818: 		# M3 (transitive reduction): every scantext path inside this block returned
+</span><span class="">  819: 		# early above; at this point $params{&#39;scantext&#39;} is provably falsy, so the
+</span><span class="">  820: 		# former `if (!$params{&#39;scantext&#39;})` guard was a tautology - removed.
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  821: 		if (my $alt = $self-&gt;{&#39;alternatives&#39;}) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  822: 			my $location = $params{&#39;location&#39;};
+</span><span class="">  823: 			# Not each(): the recursive geocode() calls below walk the same
+</span><span class="">  824: 			# hash, sharing and resetting its iterator, so an each() loop here
+</span><span class="">  825: 			# would start again from the top and retry the same key forever.
+</span><span class="">  826: 			foreach my $key (sort keys %{$alt}) {
+</span><span class="">  827: 				next if $_alternatives_active{$key};
+</span><span class="">  828: 				my $value = $alt-&gt;{$key};
+</span><span class="">  829: 				next unless $location =~ $key;
+</span><span class="">  830: 				local $_alternatives_active{$key} = 1;
+</span><span class="">  831: 				(my $new_loc = $location) =~ s/$key/$value/;
+</span><span class="">  832: 				$params{&#39;location&#39;} = $new_loc;
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  833: 				if (my $rc = $self-&gt;geocode(\%params)) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_833_5: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  834: 					return $rc;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  835: 				}
+</span><span class="">  836: 				# Also try the comma-free variant (&quot;Tyne and Wear&quot; etc.)
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  837: 				if ($value =~ /, /) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_837_5: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="">  838: 					(my $flat = $value) =~ s/,//g;
+</span><span class="">  839: 					($new_loc = $location) =~ s/$key/$flat/;
+</span><span class="">  840: 					$params{&#39;location&#39;} = $new_loc;
+</span><span class="survived-1 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch.">  841: 					if (my $rc = $self-&gt;geocode(\%params)) {
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>COND_INV_841_6: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
+</li></ul></details>
+<span class="survived-2 tooltip" data-tooltip="Return value mutation survived. Add tests asserting exact return values. Boolean logic mutation survived. Add tests covering both true and false paths.">  842: 						return $rc;
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
+					<ul>
+				<li><b>BOOL_NEGATE_842_7: Negate boolean return expression</b><br>MEDIUM: Add tests asserting both true and false outcomes
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boolean branch test suggestion
+ok( !func(INPUT), &#39;Verify boolean branch behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>RETURN_UNDEF_842_7: Replace return expression with undef</b><br>LOW: Mutation survived, but impact may be minor
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Return value assertion
+is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class="">  843: 					}
+</span><span class="">  844: 				}
+</span><span class="">  845: 				# Restore for the next iteration
+</span><span class="">  846: 				$params{&#39;location&#39;} = $location;
+</span><span class="">  847: 			}
+</span><span class="">  848: 		}
+</span><span class="">  849: 	}
+</span><span class="">  850: 
+</span><span class="">  851: 	# Final fallback: MaxMind for location lookups.
+</span><span class="">  852: 	# Scantext without OPENADDR_HOME falls through this to the warning below.
+</span><span class="">  853: 	# M8 (tautology elimination): both arms of the former wantarray ternary were
+</span><span class="">  854: 	# identical - collapsed to a single call; context propagates implicitly.
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">855 → 855 → 859</span></span>  855: 	if ($params{&#39;location&#39;}) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  856: 		return $self-&gt;{&#39;maxmind&#39;}-&gt;geocode(\%params);
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class="">  857: 	}
+</span><span class="">  858: 
+</span><span class="">  859: 	Carp::croak(_i18n(&#39;usage_geocode&#39;, __PACKAGE__)) unless $params{&#39;scantext&#39;};
+</span><span class="">  860: 
+</span><span class="">  861: 	# Once per object: a caller scanning a whole file doesn&#39;t want a line each
+</span><span class="">  862: 	Carp::carp(_i18n(&#39;scantext_needs_oa&#39;, __PACKAGE__)) unless $self-&gt;{&#39;warned_scantext&#39;}++;
+</span><span class="">  863: 	return;
+</span><span class="">  864: }
+</span><span class="">  865: 
+</span><span class="">  866: =head2 geocode_many
+</span><span class="">  867: 
+</span><span class="">  868: =head3 SYNOPSIS
+</span><span class="">  869: 
+</span><span class="">  870:     my $batch = $geo-&gt;geocode_many(\@places, region =&gt; &#39;GB&#39;, on_error =&gt; &#39;undef&#39;);
+</span><span class="">  871: 
+</span><span class="">  872:     for my $place (@places) {
+</span><span class="">  873:         my $pt = $batch-&gt;{$place};              # a Geo::Location::Point, or undef
+</span><span class="">  874:         next unless defined $pt;
+</span><span class="">  875:         printf &quot;%s is at %.4f, %.4f\n&quot;, $place, $pt-&gt;lat(), $pt-&gt;long();
+</span><span class="">  876:     }
+</span><span class="">  877: 
+</span><span class="">  878:     printf &quot;geocoded %d of %d places in %d lookups\n&quot;,
+</span><span class="">  879:         $batch-&gt;{&#39;resolved&#39;},
+</span><span class="">  880:         $batch-&gt;{&#39;resolved&#39;} + $batch-&gt;{&#39;unresolved&#39;},
+</span><span class="">  881:         $batch-&gt;{&#39;lookups&#39;};
+</span><span class="">  882: 
+</span><span class="">  883: =head3 DESCRIPTION
+</span><span class="">  884: 
+</span><span class="">  885: The loop a batch caller writes around C&lt;geocode()&gt;, run for it: one lookup per
+</span><span class="">  886: B&lt;distinct&gt; value, with the same options and the same results, plus the counts
+</span><span class="">  887: that caller would otherwise keep itself - how many values made a backend read,
+</span><span class="">  888: how many resolved, how many did not, which ones, and which backend read for them
+</span><span class="">  889: 
+</span><span class="">  890: The hashref returned holds one entry per distinct value given, keyed by the
+</span><span class="">  891: value, plus five keys of its own:
+</span><span class="">  892: 
+</span><span class="">  893: =over 4
+</span><span class="">  894: 
+</span><span class="">  895: =item * C&lt;&lt; $batch-&gt;{$value} &gt;&gt; - the C&lt;Geo::Location::Point&gt; the value resolved
+</span><span class="">  896: to, or C&lt;undef&gt; if nothing did.  Every distinct value in the input is keyed, so
+</span><span class="">  897: a caller walking a column can look each row up without first asking whether the
+</span><span class="">  898: batch covered it.  An C&lt;undef&gt; in the input has no key of its own and shares the
+</span><span class="">  899: entry of the empty string, which is not a location either.
+</span><span class="">  900: 
+</span><span class="">  901: =item * C&lt;lookups&gt; - how many distinct values made a backend read to answer
+</span><span class="">  902: them: one per value, however many backends looked at it.  A value the module
+</span><span class="">  903: refuses before any backend is touched - a bare number, C&lt;&#39;&#39;&gt;, C&lt;undef&gt;, a
+</span><span class="">  904: reference - is not counted, and neither is a value a backend answered from a
+</span><span class="">  905: cache or from a hand-curated entry, because nothing was read for it.  This is
+</span><span class="">  906: what makes the count the work a caller is capping rather than the work it asked
+</span><span class="">  907: for.  A value repeated in the batch is one lookup.  Every backend reports its
+</span><span class="">  908: reads through C&lt;reads()&gt;, and a value every backend has already missed is
+</span><span class="">  909: remembered in L&lt;Geo::Coder::Free::MissCache&gt;, one process-level cache that all
+</span><span class="">  910: backends and instances share, whose entries expire after an hour and can be
+</span><span class="">  911: emptied early with L&lt;/clear_miss_cache&gt;.  A later batch in the same process is
+</span><span class="">  912: answered from those caches and so reports the reads it needed, often none, in
+</span><span class="">  913: place of the ones the first batch made.
+</span><span class="">  914: 
+</span><span class="">  915: =item * C&lt;reads&gt; - how many reads each backend made for the batch, keyed by the
+</span><span class="">  916: name C&lt;provenance()&gt; reports that backend under: C&lt;MaxMind&gt;, C&lt;Local&gt; or
+</span><span class="">  917: C&lt;OpenAddresses&gt;.  Every backend the object holds is named, at zero for one that
+</span><span class="">  918: read nothing, so a batch answered from a cache names its backends at zero rather
+</span><span class="">  919: than naming none.  C&lt;lookups&gt; counts values and this counts reads - a value that
+</span><span class="">  920: made two backends read is one lookup and a read for each of them, so these
+</span><span class="">  921: numbers can add up to more than C&lt;lookups&gt; - and the two vocabularies are the
+</span><span class="">  922: same, so a caller can put the backend that read a value beside the backend a
+</span><span class="">  923: result came from.
+</span><span class="">  924: 
+</span><span class="">  925: =item * C&lt;resolved&gt; - how many distinct values produced a point.
+</span><span class="">  926: 
+</span><span class="">  927: =item * C&lt;unresolved&gt; - how many produced nothing, the refused values included.
+</span><span class="">  928: 
+</span><span class="">  929: =item * C&lt;unresolved_values&gt; - those values, in the order they were first seen,
+</span><span class="">  930: so that a caller can record them as tried-and-failed rather than retrying them
+</span><span class="">  931: on every request.  Section 2.5 sketches this list under the name C&lt;unresolved&gt;;
+</span><span class="">  932: here C&lt;unresolved&gt; is the count a &quot;geocoded N of M&quot; message needs and the values
+</span><span class="">  933: themselves are C&lt;unresolved_values&gt;.
+</span><span class="">  934: 
+</span><span class="">  935: =back
+</span><span class="">  936: 
+</span><span class="">  937: C&lt;resolved&gt; and C&lt;unresolved&gt; always add up to the number of distinct values
+</span><span class="">  938: given, and the five keys above are reserved: a value equal to one of them is
+</span><span class="">  939: refused by name, before anything is looked up, rather than allowed to overwrite
+</span><span class="">  940: a count.
+</span><span class="">  941: 
+</span><span class="">  942: C&lt;region&gt; and C&lt;on_error&gt; are handed to every lookup and mean there what they
+</span><span class="">  943: mean in C&lt;geocode()&gt;, including the rule that a backend exception is still an
+</span><span class="">  944: exception - nothing here is wrapped in an C&lt;eval&gt;.  C&lt;on_error&gt; defaults to
+</span><span class="">  945: C&lt;&#39;croak&#39;&gt; for the same reason it does there: a batch should not quietly plot
+</span><span class="">  946: fewer points than its column holds unless the caller asked it to, and a caller
+</span><span class="">  947: working down a dirty column asks for C&lt;&#39;undef&#39;&gt;.  The two settings do not differ
+</span><span class="">  948: in which values are looked up, only in what happens to a value the module
+</span><span class="">  949: refuses: C&lt;&#39;croak&#39;&gt; dies on it with the message C&lt;geocode()&gt; gives for it,
+</span><span class="">  950: C&lt;&#39;undef&#39;&gt; counts it unresolved and carries on.
+</span><span class="">  951: 
+</span><span class="">  952: A batch of no values is not an error: the counts come back zero.
+</span><span class="">  953: 
+</span><span class="">  954: The values are treated as a set.  Repeating a value in the input looks it up
+</span><span class="">  955: once and every row is keyed to the same point object, so a column that repeats
+</span><span class="">  956: the same handful of places thousands of times costs the handful of lookups.
+</span><span class="">  957: 
+</span><span class="">  958: =head3 API SPECIFICATION
+</span><span class="">  959: 
+</span><span class="">  960: =head4 input
+</span><span class="">  961: 
+</span><span class="">  962:     # Input schema (Params::Validate::Strict) - values required, options optional
+</span><span class="">  963:     values   =&gt; { type =&gt; &#39;arrayref&#39; }                  # location strings, one per row
+</span><span class="">  964:     region   =&gt; { type =&gt; &#39;scalar&#39;, optional =&gt; 1 }     # ISO 3166-1 alpha-2 country code hint
+</span><span class="">  965:     on_error =&gt; { type =&gt; &#39;scalar&#39;, optional =&gt; 1, memberof =&gt; [&#39;croak&#39;, &#39;undef&#39;] }  # &#39;croak&#39; (the default) or &#39;undef&#39;
+</span><span class="">  966: 
+</span><span class="">  967: The domain of each parameter:
+</span><span class="">  968: 
+</span><span class="">  969: =over 4
+</span><span class="">  970: 
+</span><span class="">  971: =item * C&lt;values&gt; - an arrayref of any size, from none up.  Anything that is not
+</span><span class="">  972: an arrayref, or none at all, croaks C&lt;Usage:&gt;.  Each row is a C&lt;location&gt; as
+</span><span class="">  973: C&lt;geocode()&gt; defines it, in any characters, and keys the result as given.
+</span><span class="">  974: C&lt;undef&gt; and C&lt;&#39;&#39;&gt; are one value, which is unresolved on either C&lt;on_error&gt;
+</span><span class="">  975: setting.  A string only of digits, or a reference, follows C&lt;on_error&gt;.
+</span><span class="">  976: 
+</span><span class="">  977: =item * A reserved value - C&lt;lookups&gt;, C&lt;reads&gt;, C&lt;resolved&gt;, C&lt;unresolved&gt; and
+</span><span class="">  978: C&lt;unresolved_values&gt;, spelled exactly, croak on either C&lt;on_error&gt; setting before
+</span><span class="">  979: anything is looked up.  C&lt;Lookups&gt; or C&lt;&#39; resolved&#39;&gt; are ordinary values.
+</span><span class="">  980: 
+</span><span class="">  981: =item * C&lt;region&gt; - any string, handed to every lookup as it is.
+</span><span class="">  982: 
+</span><span class="">  983: =item * C&lt;on_error&gt; - as for C&lt;geocode()&gt;.  It is checked first, so a bad setting
+</span><span class="">  984: croaks even with no values, or with a reserved value.
+</span><span class="">  985: 
+</span><span class="">  986: =item * The options - a hashref or an even list of non-references.  A lone scalar,
+</span><span class="">  987: an odd list, an arrayref or a reference as a value croak C&lt;Usage:&gt;.
+</span><span class="">  988: 
+</span><span class="">  989: =back
+</span><span class="">  990: 
+</span><span class="">  991: =head4 output
+</span><span class="">  992: 
+</span><span class="">  993:     # Output schema (Return::Set)
+</span><span class="">  994:     { type =&gt; &#39;hashref&#39; }
+</span><span class="">  995:     #   $result-&gt;{$value}            =&gt; { isa =&gt; &#39;Geo::Location::Point&#39;, optional =&gt; 1 }
+</span><span class="">  996:     #   $result-&gt;{lookups}           =&gt; { type =&gt; &#39;integer&#39; }
+</span><span class="">  997:     #   $result-&gt;{reads}             =&gt; { type =&gt; &#39;hashref&#39; }
+</span><span class="">  998:     #   $result-&gt;{resolved}          =&gt; { type =&gt; &#39;integer&#39; }
+</span><span class="">  999:     #   $result-&gt;{unresolved}        =&gt; { type =&gt; &#39;integer&#39; }
+</span><span class=""> 1000:     #   $result-&gt;{unresolved_values} =&gt; { type =&gt; &#39;arrayref&#39; }
+</span><span class=""> 1001: 
+</span><span class=""> 1002: =head3 MESSAGES
+</span><span class=""> 1003: 
+</span><span class=""> 1004:     Usage: ...::geocode_many(...)   No values argument, one that is not an arrayref,
+</span><span class=""> 1005:                                     or options that are neither a list nor a hashref.
+</span><span class=""> 1006:     invalid location to geocode()   A value refused under on_error =&gt; &#39;croak&#39;, with the
+</span><span class=""> 1007:                                     message geocode() gives for that value.
+</span><span class=""> 1008:     on_error must be ...            on_error is neither &#39;croak&#39; nor &#39;undef&#39;.
+</span><span class=""> 1009:     &lt;value&gt; is one of the keys ...  A value spelled like one of the five returned keys.
+</span><span class=""> 1010: 
+</span><span class=""> 1011: =head3 EXAMPLE
+</span><span class=""> 1012: 
+</span><span class=""> 1013:     my $geo = Geo::Coder::Free-&gt;new(openaddr =&gt; $ENV{OPENADDR_HOME});
+</span><span class=""> 1014: 
+</span><span class=""> 1015:     # A log file&#39;s place column: repeats, a few unreadable values, one empty cell.
+</span><span class=""> 1016:     my @places = (&#39;Ramsgate, Kent&#39;, &#39;0044&#39;, &#39;Nowhere, Imaginary, ZZ&#39;,
+</span><span class=""> 1017:                   &#39;Ramsgate, Kent&#39;, undef);
+</span><span class=""> 1018: 
+</span><span class=""> 1019:     my $batch = $geo-&gt;geocode_many(\@places, region =&gt; &#39;GB&#39;, on_error =&gt; &#39;undef&#39;);
+</span><span class=""> 1020: 
+</span><span class=""> 1021:     printf &quot;geocoded %d of %d distinct places in %d lookups\n&quot;,
+</span><span class=""> 1022:         $batch-&gt;{&#39;resolved&#39;},
+</span><span class=""> 1023:         $batch-&gt;{&#39;resolved&#39;} + $batch-&gt;{&#39;unresolved&#39;},
+</span><span class=""> 1024:         $batch-&gt;{&#39;lookups&#39;};        # 4 distinct places, 2 of them looked up
+</span><span class=""> 1025: 
+</span><span class=""> 1026:     # Which backend did the reading, and which answered from a cache: a backend
+</span><span class=""> 1027:     # at zero answered nothing by reading.
+</span><span class=""> 1028:     while (my ($backend, $reads) = each %{$batch-&gt;{&#39;reads&#39;}}) {
+</span><span class=""> 1029:         print &quot;$backend read $reads times\n&quot;;
+</span><span class=""> 1030:     }
+</span><span class=""> 1031: 
+</span><span class=""> 1032:     for my $place (@{$batch-&gt;{&#39;unresolved_values&#39;}}) {
+</span><span class=""> 1033:         warn &quot;no coordinates for &#39;&quot; . (defined($place) ? $place : &#39;&#39;) . &quot;&#39;\n&quot;;
+</span><span class=""> 1034:     }
+</span><span class=""> 1035: 
+</span><span class=""> 1036: =cut
+</span><span class=""> 1037: 
+</span><span class=""> 1038: sub geocode_many {
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1039 → 1044 → 1051</span></span> 1039: 	my $self = shift;
+</span><span class=""> 1040: 
+</span><span class=""> 1041: 	# The same calling conventions as the rest of the module, with the batch&#39;s
+</span><span class=""> 1042: 	# own spelling for the plain-function form: the values are always an
+</span><span class=""> 1043: 	# arrayref, so that is what a function call arrives holding.
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1044: 	if (!Scalar::Util::blessed($self)) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1045: 		return __PACKAGE__-&gt;new()-&gt;geocode_many($self, @_)
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1046: 			if ref($self) eq &#39;ARRAY&#39;;
+</span><span class=""> 1047: 		Carp::croak(_i18n(&#39;usage_geocode_many&#39;, __PACKAGE__)) unless @_;
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1048: 		return __PACKAGE__-&gt;new()-&gt;geocode_many(@_);
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1049: 	}
+</span><span class=""> 1050: 
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1051 → 1057 → 1065</span></span> 1051: 	my $values = shift;
+</span><span class=""> 1052: 	Carp::croak(_i18n(&#39;usage_geocode_many&#39;, __PACKAGE__)) unless ref($values) eq &#39;ARRAY&#39;;
+</span><span class=""> 1053: 
+</span><span class=""> 1054: 	# Options are a hashref or an even list.  A lone scalar is neither: there is
+</span><span class=""> 1055: 	# no bare-string form of a batch, so it is refused rather than guessed at.
+</span><span class=""> 1056: 	my $opts;
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1057: 	if (@_ == 1 &amp;&amp; ref($_[0]) eq &#39;HASH&#39;) {
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1058: 		$opts = { %{$_[0]} };
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1059: 	} elsif ((scalar @_) % 2 == 0 &amp;&amp; !grep { ref } @_) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class=""> 1060: 		$opts = { @_ };
+</span><span class=""> 1061: 	} else {
+</span><span class=""> 1062: 		Carp::croak(_i18n(&#39;usage_geocode_many&#39;, __PACKAGE__));
+</span><span class=""> 1063: 	}
+</span><span class=""> 1064: 
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1065 → 1075 → 1080</span></span> 1065: 	my $on_error = $opts-&gt;{&#39;on_error&#39;} // &#39;croak&#39;;
+</span><span class=""> 1066: 	Carp::croak(_i18n(&#39;invalid_on_error&#39;, __PACKAGE__, $on_error))
+</span><span class=""> 1067: 		unless $on_error eq &#39;croak&#39; || $on_error eq &#39;undef&#39;;
+</span><span class=""> 1068: 
+</span><span class=""> 1069: 	my $region = $opts-&gt;{&#39;region&#39;};
+</span><span class=""> 1070: 
+</span><span class=""> 1071: 	# A value spelled like one of the keys this method answers with would
+</span><span class=""> 1072: 	# overwrite it, so it is refused by name - before anything is looked up,
+</span><span class=""> 1073: 	# rather than after a count has been lost.
+</span><span class=""> 1074: 	my %reserved = map { $_ =&gt; 1 } @RESULT_KEYS;
+</span><span class=""> 1075: 	for my $value (@{$values}) {
+</span><span class=""> 1076: 		my $key = defined($value) ? $value : &#39;&#39;;
+</span><span class=""> 1077: 		Carp::croak(_i18n(&#39;reserved_location&#39;, __PACKAGE__, $key)) if $reserved{$key};
+</span><span class=""> 1078: 	}
+</span><span class=""> 1079: 
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1080 → 1087 → 1136</span></span> 1080: 	my %results = map { $_ =&gt; 0 } @RESULT_KEYS;
+</span><span class=""> 1081: 	$results{&#39;unresolved_values&#39;} = [];
+</span><span class=""> 1082: 	$results{&#39;reads&#39;} = {};
+</span><span class=""> 1083: 
+</span><span class=""> 1084: 	# A batch is a set: a value repeated in the input is looked up once, and
+</span><span class=""> 1085: 	# every row holding it is keyed to the same object.
+</span><span class=""> 1086: 	my %seen;
+</span><span class=""> 1087: 	for my $value (@{$values}) {
+</span><span class=""> 1088: 		# undef has no key of its own, and the empty string it shares is not a
+</span><span class=""> 1089: 		# location either, so it is unresolved without reaching a backend.
+</span><span class=""> 1090: 		my $key = defined($value) ? $value : &#39;&#39;;
+</span><span class=""> 1091: 		next if $seen{$key}++;
+</span><span class=""> 1092: 
+</span><span class=""> 1093: 		# What geocode() makes of this value on this setting is asked of
+</span><span class=""> 1094: 		# geocode() rather than written out again here: the guard, its message and
+</span><span class=""> 1095: 		# the choice of backend are all its own.  The backends&#39; read counters are
+</span><span class=""> 1096: 		# taken around the call, so the value is counted as a lookup only if one of
+</span><span class=""> 1097: 		# them actually read: a value answered from a cache, or from a hand-curated
+</span><span class=""> 1098: 		# entry, is not counted as work the batch did not do.  Taking them per
+</span><span class=""> 1099: 		# backend rather than in total says which backend read, and which answered
+</span><span class=""> 1100: 		# from somewhere else: a read is added to the name of the backend that made
+</span><span class=""> 1101: 		# it, so a value two backends read through is one lookup and a read each.
+</span><span class=""> 1102: 		my $reads_before = $self-&gt;_backend_reads();
+</span><span class=""> 1103: 		my $point = $self-&gt;geocode(
+</span><span class=""> 1104: 			location =&gt; $key,
+</span><span class=""> 1105: 			defined($region) ? (region =&gt; $region) : (),
+</span><span class=""> 1106: 			on_error =&gt; $on_error,
+</span><span class=""> 1107: 		);
+</span><span class=""> 1108: 		my $reads_after = $self-&gt;_backend_reads();
+</span><span class=""> 1109: 
+</span><span class=""> 1110: 		my $read = 0;
+</span><span class=""> 1111: 		foreach my $backend (keys %{$reads_after}) {
+</span><span class=""> 1112: 			my $reads = $reads_after-&gt;{$backend} - ($reads_before-&gt;{$backend} // 0);
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1113: 			next unless $reads &gt; 0;
+</span><p> <b> Mutants (Total: 3, Killed: 3, Survived: 0)</b><p><span class=""> 1114: 			$results{&#39;reads&#39;}{$backend} += $reads;
+</span><span class=""> 1115: 			$read += $reads;
+</span><span class=""> 1116: 		}
+</span><span class=""> 1117: 
+</span><span class=""> 1118: 		# A value the module refuses is not a lookup: it never reached a backend,
+</span><span class=""> 1119: 		# so it does not count against the work a caller is capping.
+</span><span class=""> 1120: 		$results{&#39;lookups&#39;}++ if _valid_location($key) &amp;&amp; $read;
+</span><span class=""> 1121: 		$results{$key} = $point;
+</span><span class=""> 1122: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1123: 		if (defined($point)) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class=""> 1124: 			$results{&#39;resolved&#39;}++;
+</span><span class=""> 1125: 		} else {
+</span><span class=""> 1126: 			$results{&#39;unresolved&#39;}++;
+</span><span class=""> 1127: 			push @{$results{&#39;unresolved_values&#39;}}, $value;
+</span><span class=""> 1128: 		}
+</span><span class=""> 1129: 	}
+</span><span class=""> 1130: 
+</span><span class=""> 1131: 	# A backend that read nothing is reported as well, at zero: what a caller is
+</span><span class=""> 1132: 	# asking is which backend read and which answered from a cache, and a backend
+</span><span class=""> 1133: 	# left out of the answer cannot be told from one that answered from one.
+</span><span class=""> 1134: 	# Local is built the first time a lookup falls through to it, so it appears
+</span><span class=""> 1135: 	# once it has been consulted, whether or not it found anything.
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1136 → 1136 → 1140</span></span> 1136: 	foreach my $backend (keys %{$self-&gt;_backend_reads()}) {
+</span><span class=""> 1137: 		$results{&#39;reads&#39;}{$backend} //= 0;
+</span><span class=""> 1138: 	}
+</span><span class=""> 1139: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1140: 	return \%results;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1141: }
+</span><span class=""> 1142: 
+</span><span class=""> 1143: # How much reading each backend has done so far, by the name it is reported
+</span><span class=""> 1144: # under.  Counters rather than flags: the change across a call says which
+</span><span class=""> 1145: # backend read for that value, and a backend that was never called cannot leave
+</span><span class=""> 1146: # a stale flag behind.  A backend object may not exist yet - Local is built on
+</span><span class=""> 1147: # first use - and a test may hand the facade a stand-in, so each slot is asked
+</span><span class=""> 1148: # only if it holds something that can answer.
+</span><span class=""> 1149: sub _backend_reads {
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1150 → 1153 → 1159</span></span> 1150: 	my $self = shift;
+</span><span class=""> 1151: 
+</span><span class=""> 1152: 	my %reads;
+</span><span class=""> 1153: 	foreach my $slot (sort keys %_BACKEND_NAMES) {
+</span><span class=""> 1154: 		my $backend = $self-&gt;{$slot} or next;
+</span><span class=""> 1155: 		next unless Scalar::Util::blessed($backend) &amp;&amp; $backend-&gt;can(&#39;reads&#39;);
+</span><span class=""> 1156: 		$reads{$_BACKEND_NAMES{$slot}} = $backend-&gt;reads() // 0;
+</span><span class=""> 1157: 	}
+</span><span class=""> 1158: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1159: 	return \%reads;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1160: }
+</span><span class=""> 1161: 
+</span><span class=""> 1162: =head2 clear_miss_cache
+</span><span class=""> 1163: 
+</span><span class=""> 1164:     Geo::Coder::Free-&gt;clear_miss_cache();
+</span><span class=""> 1165:     $geo-&gt;clear_miss_cache();
+</span><span class=""> 1166:     Geo::Coder::Free-&gt;clear_miss_cache(&#39;OpenAddresses&#39;);
+</span><span class=""> 1167: 
+</span><span class=""> 1168: Forgets the lookups that found nothing.  Each backend remembers a miss in
+</span><span class=""> 1169: L&lt;Geo::Coder::Free::MissCache&gt;, one process-level cache that every backend and
+</span><span class=""> 1170: every instance shares, so an address that is not in the data is searched for
+</span><span class=""> 1171: once per process rather than once per call.  Entries expire after an hour; this
+</span><span class=""> 1172: method empties them now, for a caller that has rebuilt a database or downloaded
+</span><span class=""> 1173: a data set while the process is running.
+</span><span class=""> 1174: 
+</span><span class=""> 1175: With a scope - C&lt;OpenAddresses&gt;, C&lt;Local&gt; or C&lt;MaxMind&gt; - only that backend&#39;s
+</span><span class=""> 1176: entries go; C&lt;OpenAddresses&gt; covers every OpenAddresses directory this process
+</span><span class=""> 1177: has opened.  A scope that names no backend, such as
+</span><span class=""> 1178: C&lt;clear_miss_cache(&#39;Nonsense&#39;)&gt;, forgets nothing and is not an error.  Returns
+</span><span class=""> 1179: true.
+</span><span class=""> 1180: 
+</span><span class=""> 1181: =head3 API SPECIFICATION
+</span><span class=""> 1182: 
+</span><span class=""> 1183: =head4 input
+</span><span class=""> 1184: 
+</span><span class=""> 1185:     scope =&gt; { type =&gt; &#39;string&#39;, optional =&gt; 1 }  # OpenAddresses, Local or MaxMind
+</span><span class=""> 1186: 
+</span><span class=""> 1187: Any string is accepted.  C&lt;undef&gt; or absent empties everything, and one that
+</span><span class=""> 1188: names no backend, C&lt;&#39;&#39;&gt; and any non-ASCII string included, forgets nothing.
+</span><span class=""> 1189: 
+</span><span class=""> 1190: =head4 output
+</span><span class=""> 1191: 
+</span><span class=""> 1192:     { type =&gt; &#39;boolean&#39;, value =&gt; 1 }
+</span><span class=""> 1193: 
+</span><span class=""> 1194: =cut
+</span><span class=""> 1195: 
+</span><span class=""> 1196: sub clear_miss_cache {
+</span><span class=""> 1197: 	# The invocant is $_[0] and is not needed; anything after it is the scope.
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1198: 	my $scope = @_ &gt; 1 ? $_[1] : undef;
+</span><p> <b> Mutants (Total: 3, Killed: 3, Survived: 0)</b><p><span class=""> 1199: 	Geo::Coder::Free::MissCache-&gt;clear($scope);
+</span><span class=""> 1200: 
+</span><span class=""> 1201: 	# A scantext miss is a statement about the OpenAddresses data
+</span><span class=""> 1202: 	$_scantext_generation++ if !defined($scope) || ($scope eq &#39;OpenAddresses&#39;);
+</span><span class=""> 1203: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1204: 	return 1;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1205: }
+</span><span class=""> 1206: 
+</span><span class=""> 1207: =head2 provenance
+</span><span class=""> 1208: 
+</span><span class=""> 1209:     my ($dist, $backend, $confidence, $accuracy) = $geocoder-&gt;provenance($point);
+</span><span class=""> 1210: 
+</span><span class=""> 1211: or, in scalar context, the same four as a hashref:
+</span><span class=""> 1212: 
+</span><span class=""> 1213:     my $provenance = $geocoder-&gt;provenance($point);
+</span><span class=""> 1214:     print $provenance-&gt;{&#39;backend&#39;};
+</span><span class=""> 1215: 
+</span><span class=""> 1216: Where a result came from and how good it is, so that a caller does not have to
+</span><span class=""> 1217: reach for the hash keys itself:
+</span><span class=""> 1218: 
+</span><span class=""> 1219: =over 4
+</span><span class=""> 1220: 
+</span><span class=""> 1221: =item * C&lt;$dist&gt; - the distribution that produced the result: the C&lt;geocoder&gt;
+</span><span class=""> 1222: key, C&lt;Geo::Coder::Free&gt; for a result from this distribution, or the wrapper
+</span><span class=""> 1223: that passed it on, such as C&lt;Geo::Coder::List&gt;.
+</span><span class=""> 1224: 
+</span><span class=""> 1225: =item * C&lt;$backend&gt; - which backend answered, in a short vocabulary: C&lt;Local&gt;,
+</span><span class=""> 1226: C&lt;MaxMind&gt;, C&lt;OpenAddresses&gt; or C&lt;GeoNames&gt;.  This is the C&lt;database&gt; key with
+</span><span class=""> 1227: the distribution&#39;s prefix removed, so that the two spellings the backends use -
+</span><span class=""> 1228: C&lt;Geo::Coder::Free::Local&gt; from C&lt;Local&gt;, and C&lt;MaxMind&gt; from C&lt;MaxMind&gt; - speak
+</span><span class=""> 1229: the same vocabulary here.  B&lt;The C&lt;database&gt; key itself is unchanged&gt;, for the
+</span><span class=""> 1230: consumers that already match on it.
+</span><span class=""> 1231: 
+</span><span class=""> 1232: =item * C&lt;$confidence&gt; - how good the match was, 0.0 to 1.0, where 1.0 is exact.
+</span><span class=""> 1233: 
+</span><span class=""> 1234: =item * C&lt;$accuracy&gt; - how precise the coordinate is: C&lt;address&gt;, C&lt;street&gt;,
+</span><span class=""> 1235: C&lt;postcode&gt;, C&lt;locality&gt;, C&lt;city&gt;, C&lt;region&gt; or C&lt;country&gt;.
+</span><span class=""> 1236: 
+</span><span class=""> 1237: =back
+</span><span class=""> 1238: 
+</span><span class=""> 1239: Returns an empty list - and an empty hashref in scalar context - when handed
+</span><span class=""> 1240: something that is not a result.  A key a result does not carry comes back
+</span><span class=""> 1241: C&lt;undef&gt; rather than being guessed at, because a plain hash from another
+</span><span class=""> 1242: geocoder has no provenance to report.
+</span><span class=""> 1243: 
+</span><span class=""> 1244: =head3 API SPECIFICATION
+</span><span class=""> 1245: 
+</span><span class=""> 1246: =head4 input
+</span><span class=""> 1247: 
+</span><span class=""> 1248:     point =&gt; { type =&gt; &#39;hashref&#39;, optional =&gt; 1 }  # a result, usually a Geo::Location::Point
+</span><span class=""> 1249: 
+</span><span class=""> 1250: Anything hash-based, in any class, counts as a result, however few of the keys
+</span><span class=""> 1251: it holds; nothing else does, so C&lt;undef&gt;, a string, or a reference to an array,
+</span><span class=""> 1252: scalar or subroutine (blessed or not) returns the empty answer.  The values are
+</span><span class=""> 1253: reported as they are held and aren&#39;t checked: a C&lt;confidence&gt; of C&lt;2&gt; comes back
+</span><span class=""> 1254: as C&lt;2&gt;.  Only a leading C&lt;Geo::Coder::Free::&gt; is removed from C&lt;database&gt;.
+</span><span class=""> 1255: 
+</span><span class=""> 1256: =head4 output
+</span><span class=""> 1257: 
+</span><span class=""> 1258:     # list context
+</span><span class=""> 1259:     { type =&gt; &#39;array&#39;, min =&gt; 0, max =&gt; 4 }   # dist, backend, confidence, accuracy; or ()
+</span><span class=""> 1260: 
+</span><span class=""> 1261:     # scalar context
+</span><span class=""> 1262:     {
+</span><span class=""> 1263:         type   =&gt; &#39;hashref&#39;,
+</span><span class=""> 1264:         schema =&gt; {
+</span><span class=""> 1265:             dist       =&gt; { type =&gt; &#39;string&#39;, optional =&gt; 1 },
+</span><span class=""> 1266:             backend    =&gt; { type =&gt; &#39;string&#39;, optional =&gt; 1 },
+</span><span class=""> 1267:             confidence =&gt; { type =&gt; &#39;number&#39;, optional =&gt; 1, min =&gt; 0, max =&gt; 1 },
+</span><span class=""> 1268:             accuracy   =&gt; { type =&gt; &#39;string&#39;, optional =&gt; 1 },
+</span><span class=""> 1269:         },
+</span><span class=""> 1270:     }   # {} when handed something that is not a result
+</span><span class=""> 1271: 
+</span><span class=""> 1272: =cut
+</span><span class=""> 1273: 
+</span><span class=""> 1274: sub provenance {
+</span><span class=""> 1275: 	my ($self, $point) = @_;
+</span><span class=""> 1276: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1277: 	return wantarray ? () : {} unless defined($point) &amp;&amp; ref($point)
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1278: 		&amp;&amp; ((Scalar::Util::reftype($point) || &#39;&#39;) eq &#39;HASH&#39;);
+</span><span class=""> 1279: 
+</span><span class=""> 1280: 	my $dist    = $point-&gt;{&#39;geocoder&#39;};
+</span><span class=""> 1281: 	my $backend = $point-&gt;{&#39;database&#39;};
+</span><span class=""> 1282: 	$backend =~ s/^Geo::Coder::Free::// if defined($backend);
+</span><span class=""> 1283: 
+</span><span class=""> 1284: 	my %provenance = (
+</span><span class=""> 1285: 		dist       =&gt; $dist,
+</span><span class=""> 1286: 		backend    =&gt; $backend,
+</span><span class=""> 1287: 		confidence =&gt; $point-&gt;{&#39;confidence&#39;},
+</span><span class=""> 1288: 		accuracy   =&gt; $point-&gt;{&#39;accuracy&#39;},
+</span><span class=""> 1289: 	);
+</span><span class=""> 1290: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1291: 	return wantarray ? @provenance{qw(dist backend confidence accuracy)} : \%provenance;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1292: }
+</span><span class=""> 1293: 
+</span><span class=""> 1294: =head2 reverse_geocode
+</span><span class=""> 1295: 
+</span><span class=""> 1296: =head3 SYNOPSIS
+</span><span class=""> 1297: 
+</span><span class=""> 1298:     my $loc = $geo-&gt;reverse_geocode(latlng =&gt; &#39;51.3341,-1.4159&#39;);
+</span><span class=""> 1299: 
+</span><span class=""> 1300: =head3 DESCRIPTION
+</span><span class=""> 1301: 
+</span><span class=""> 1302: Translates a latitude/longitude pair back to a place name.
+</span><span class=""> 1303: B&lt;Partially implemented&gt;: the MaxMind backend does not return meaningful results.
+</span><span class=""> 1304: OpenAddresses is attempted first when available.
+</span><span class=""> 1305: 
+</span><span class=""> 1306: =head3 API SPECIFICATION
+</span><span class=""> 1307: 
+</span><span class=""> 1308: =head4 input
+</span><span class=""> 1309: 
+</span><span class=""> 1310:     # Input schema (Params::Validate::Strict) - latlng required
+</span><span class=""> 1311:     latlng =&gt; { type =&gt; &#39;scalar&#39;, matches =&gt; qr/\A-?[0-9]+\.?[0-9]*,-?[0-9]+\.?[0-9]*\z/ }  # &quot;$lat,$long&quot; comma-separated decimal degrees
+</span><span class=""> 1312:     # NOTE: separate lat/lon/long keys are NOT supported at the Geo::Coder::Free
+</span><span class=""> 1313:     # (facade) level.  When no OpenAddresses backend is configured, passing
+</span><span class=""> 1314:     # lat/lon/long instead of latlng will croak &quot;not yet supported&quot;.
+</span><span class=""> 1315:     # To use separate coordinates call Geo::Coder::Free::Local::reverse_geocode.
+</span><span class=""> 1316: 
+</span><span class=""> 1317: The facade only asks whether C&lt;latlng&gt; is true, and passes it to the backend as
+</span><span class=""> 1318: it is.  Its format and range are the backend&#39;s concern; see
+</span><span class=""> 1319: L&lt;Geo::Coder::Free::MaxMind/reverse_geocode&gt;.  With C&lt;undef&gt;, C&lt;&#39;&#39;&gt;, C&lt;&#39;0&#39;&gt;,
+</span><span class=""> 1320: separate coordinates or no arguments it croaks C&lt;not yet supported&gt;; so does
+</span><span class=""> 1321: every call when OpenAddresses is configured.  A reference other than a hashref,
+</span><span class=""> 1322: or an odd list longer than one, croaks C&lt;Usage:&gt;.
+</span><span class=""> 1323: 
+</span><span class=""> 1324: =head4 output
+</span><span class=""> 1325: 
+</span><span class=""> 1326:     # Output schema (Return::Set)
+</span><span class=""> 1327:     { type =&gt; &#39;string&#39;, optional =&gt; 1 }   # place name, or undef when not found
+</span><span class=""> 1328: 
+</span><span class=""> 1329: =cut
+</span><span class=""> 1330: 
+</span><span class=""> 1331: sub reverse_geocode {
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1332 → 1334 → 1347</span></span> 1332: 	my $self = shift;
+</span><span class=""> 1333: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1334: 	if (!ref($self)) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1335: 		if (scalar @_) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="survived-2 tooltip" data-tooltip="Boolean logic mutation survived. Add tests covering both true and false paths. Return value mutation survived. Add tests asserting exact return values."> 1336: 			return __PACKAGE__-&gt;new()-&gt;reverse_geocode(@_);
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
+					<ul>
+				<li><b>BOOL_NEGATE_1336_4: Negate boolean return expression</b><br>MEDIUM: Add tests asserting both true and false outcomes
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boolean branch test suggestion
+ok( !func(INPUT), &#39;Verify boolean branch behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>RETURN_UNDEF_1336_4: Replace return expression with undef</b><br>LOW: Mutation survived, but impact may be minor
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Return value assertion
+is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class=""> 1337: 		} elsif (!defined($self)) {
+</span><span class=""> 1338: 			Carp::croak(_i18n(&#39;usage_reverse&#39;, __PACKAGE__));
+</span><span class=""> 1339: 		} elsif ($self eq __PACKAGE__) {
+</span><span class=""> 1340: 			Carp::croak(_i18n(&#39;usage_reverse&#39;, $self));
+</span><span class=""> 1341: 		}
+</span><span class="survived-2 tooltip" data-tooltip="Return value mutation survived. Add tests asserting exact return values. Boolean logic mutation survived. Add tests covering both true and false paths."> 1342: 		return __PACKAGE__-&gt;new()-&gt;reverse_geocode($self);
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
+					<ul>
+				<li><b>BOOL_NEGATE_1342_3: Negate boolean return expression</b><br>MEDIUM: Add tests asserting both true and false outcomes
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boolean branch test suggestion
+ok( !func(INPUT), &#39;Verify boolean branch behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>RETURN_UNDEF_1342_3: Replace return expression with undef</b><br>LOW: Mutation survived, but impact may be minor
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Return value assertion
+is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class=""> 1343: 	} elsif (ref($self) eq &#39;HASH&#39;) {
+</span><span class="survived-2 tooltip" data-tooltip="Return value mutation survived. Add tests asserting exact return values. Boolean logic mutation survived. Add tests covering both true and false paths."> 1344: 		return __PACKAGE__-&gt;new()-&gt;reverse_geocode($self);
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
+					<ul>
+				<li><b>BOOL_NEGATE_1344_3: Negate boolean return expression</b><br>MEDIUM: Add tests asserting both true and false outcomes
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boolean branch test suggestion
+ok( !func(INPUT), &#39;Verify boolean branch behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>RETURN_UNDEF_1344_3: Replace return expression with undef</b><br>LOW: Mutation survived, but impact may be minor
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Return value assertion
+is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class=""> 1345: 	}
+</span><span class=""> 1346: 
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1347 → 1351 → 1354</span></span> 1347: 	my %params = _normalize_args(_i18n(&#39;usage_reverse&#39;, __PACKAGE__), &#39;latlng&#39;, @_);
+</span><span class=""> 1348: 
+</span><span class=""> 1349: 	# M8 (tautology - same pattern fixed in geocode): both arms are identical;
+</span><span class=""> 1350: 	# context propagates implicitly through return.
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1351: 	if ($self-&gt;{&#39;openaddr&#39;}) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="survived-2 tooltip" data-tooltip="Boolean logic mutation survived. Add tests covering both true and false paths. Return value mutation survived. Add tests asserting exact return values."> 1352: 		return $self-&gt;{&#39;openaddr&#39;}-&gt;reverse_geocode(\%params);
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
+					<ul>
+				<li><b>BOOL_NEGATE_1352_3: Negate boolean return expression</b><br>MEDIUM: Add tests asserting both true and false outcomes
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boolean branch test suggestion
+ok( !func(INPUT), &#39;Verify boolean branch behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>RETURN_UNDEF_1352_3: Replace return expression with undef</b><br>LOW: Mutation survived, but impact may be minor
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Return value assertion
+is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class=""> 1353: 	}
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1354 → 1354 → 1358</span></span> 1354: 	if ($params{&#39;latlng&#39;}) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1355: 		return $self-&gt;{&#39;maxmind&#39;}-&gt;reverse_geocode(\%params);
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1356: 	}
+</span><span class=""> 1357: 
+</span><span class=""> 1358: 	Carp::croak(_i18n(&#39;reverse_unsupported&#39;));
+</span><span class=""> 1359: }
+</span><span class=""> 1360: 
+</span><span class=""> 1361: =head2 ua
+</span><span class=""> 1362: 
+</span><span class=""> 1363: Does nothing.  Present for drop-in compatibility with other Geo::Coder::* modules.
+</span><span class=""> 1364: 
+</span><span class=""> 1365: =head3 API SPECIFICATION
+</span><span class=""> 1366: 
+</span><span class=""> 1367: =head4 input
+</span><span class=""> 1368: 
+</span><span class=""> 1369:     # Input schema (Params::Validate::Strict)
+</span><span class=""> 1370:     # any arguments are accepted and ignored
+</span><span class=""> 1371: 
+</span><span class=""> 1372: =head4 output
+</span><span class=""> 1373: 
+</span><span class=""> 1374:     # Output schema (Return::Set)
+</span><span class=""> 1375:     # nothing: an empty list, or undef in scalar context
+</span><span class=""> 1376: 
+</span><span class=""> 1377: =cut
+</span><span class=""> 1378: 
+</span><span class=""> 1379: sub ua { }
+</span><span class=""> 1380: 
+</span><span class=""> 1381: =head2 run
+</span><span class=""> 1382: 
+</span><span class=""> 1383: Command-line entry point.  Use as:
+</span><span class=""> 1384: 
+</span><span class=""> 1385:     perl lib/Geo/Coder/Free.pm 1600 Pennsylvania Avenue NW, Washington DC
+</span><span class=""> 1386: 
+</span><span class=""> 1387: The arguments are joined with spaces into one location, which is geocoded with
+</span><span class=""> 1388: OpenAddresses as well when C&lt;OPENADDR_HOME&gt; is set.  The results are printed to
+</span><span class=""> 1389: standard output with L&lt;Data::Dumper&gt;.  It croaks C&lt;geocoding failed&gt; if nothing
+</span><span class=""> 1390: is found.
+</span><span class=""> 1391: 
+</span><span class=""> 1392: =head3 API SPECIFICATION
+</span><span class=""> 1393: 
+</span><span class=""> 1394: =head4 input
+</span><span class=""> 1395: 
+</span><span class=""> 1396:     # Input schema (Params::Validate::Strict)
+</span><span class=""> 1397:     class    =&gt; { type =&gt; &#39;string&#39; }                    # Geo::Coder::Free
+</span><span class=""> 1398:     location =&gt; { type =&gt; &#39;arrayref&#39;, of =&gt; &#39;string&#39; }  # the words of the location, joined with spaces
+</span><span class=""> 1399: 
+</span><span class=""> 1400: No words make the empty location, which finds nothing, so it croaks
+</span><span class=""> 1401: C&lt;geocoding failed&gt;.  One word of digits croaks C&lt;invalid location to geocode()&gt;;
+</span><span class=""> 1402: two are a valid location, since the space between them is a non-digit.
+</span><span class=""> 1403: 
+</span><span class=""> 1404: =head4 output
+</span><span class=""> 1405: 
+</span><span class=""> 1406:     # Output schema (Return::Set)
+</span><span class=""> 1407:     { type =&gt; &#39;boolean&#39; }   # the return value of print; croaks if nothing was found
+</span><span class=""> 1408: 
+</span><span class=""> 1409: =cut
+</span><span class=""> 1410: 
+</span><span class=""> 1411: __PACKAGE__-&gt;run(@ARGV) unless caller();
+</span><span class=""> 1412: 
+</span><span class=""> 1413: sub run {
+</span><span class=""> 1414: 	require Data::Dumper;
+</span><span class=""> 1415: 
+</span><span class=""> 1416: 	my $class    = shift;
+</span><span class=""> 1417: 	my @words = @_;
+</span><span class="survived-1 tooltip" data-tooltip="Boundary mutation survived. Add tests around edge values (e.g. min, max, off-by-one)."> 1418: 	@words = @{ $words[0] } if(@words == 1 &amp;&amp; ref($words[0]) eq &#39;ARRAY&#39;);
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 1, Killed: 0, Survived: 1)</summary>
+					<ul>
+				<li><b>NUM_BOUNDARY_1418_36_!=: Numeric boundary flip == to !=</b><br>HIGH: Likely missing edge-case test (boundary value)
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boundary test suggestion
+is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class=""> 1419: 	my $location = join &#39; &#39;, map { defined($_) ? $_ : &#39;&#39; } @words;
+</span><span class=""> 1420: 
+</span><span class=""> 1421: 	my @rc = $ENV{&#39;OPENADDR_HOME&#39;}
+</span><span class=""> 1422: 		? $class-&gt;new(openaddr =&gt; $ENV{&#39;OPENADDR_HOME&#39;})-&gt;geocode($location)
+</span><span class=""> 1423: 		: $class-&gt;new()-&gt;geocode($location);
+</span><span class=""> 1424: 
+</span><span class=""> 1425: 	Carp::croak(_i18n(&#39;geocoding_failed&#39;, $0)) unless @rc;
+</span><span class=""> 1426: 
+</span><span class=""> 1427: 	print Data::Dumper-&gt;new([\@rc])-&gt;Dump();
+</span><span class=""> 1428: }
+</span><span class=""> 1429: 
+</span><span class=""> 1430: # -----------------------------------------------------------------------
+</span><span class=""> 1431: # Private helpers
+</span><span class=""> 1432: # -----------------------------------------------------------------------
+</span><span class=""> 1433: 
+</span><span class=""> 1434: # The rule geocode() rejects on - whether a string could be a location at all -
+</span><span class=""> 1435: # is defined in Geo::Location::Predicate, and imported above.  It is not
+</span><span class=""> 1436: # written out here as well: the backends ask the same question of what a caller
+</span><span class=""> 1437: # hands them, so one definition is what keeps valid_location(), the guard that
+</span><span class=""> 1438: # croaks and the backends from disagreeing about it.
+</span><span class=""> 1439: 
+</span><span class=""> 1440: # Purpose:  Return a formatted message string from the message table.
+</span><span class=""> 1441: #           Falls back to the raw key so call sites never die on a missing key.
+</span><span class=""> 1442: # Entry:    $key - message key; @args - sprintf format arguments.
+</span><span class=""> 1443: # Exit:     Formatted string.
+</span><span class=""> 1444: sub _i18n {
+</span><span class=""> 1445: 	my ($key, @args) = @_;
+</span><span class=""> 1446: 	my $fmt = $_MESSAGES{$key} // $key;
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1447: 	return @args ? sprintf($fmt, @args) : $fmt;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1448: }
+</span><span class=""> 1449: 
+</span><span class=""> 1450: # Purpose:  Normalise the four calling conventions accepted by geocode/reverse_geocode:
+</span><span class=""> 1451: #             hashref, even-length key-val list, odd-length list, single bare string.
+</span><span class=""> 1452: # Entry:    $error_msg - message to croak if a non-hash reference is passed.
+</span><span class=""> 1453: #           $bare_key  - hash key to assign to a single bare string argument
+</span><span class=""> 1454: #                        (&#39;location&#39; for geocode, &#39;latlng&#39; for reverse_geocode).
+</span><span class=""> 1455: #           @args - raw @_ after $self has been shifted.
+</span><span class=""> 1456: # Exit:     Flat key-value %params hash.
+</span><span class=""> 1457: # Side Effects: None; croaks on unsupported reference argument.
+</span><span class=""> 1458: sub _normalize_args {
+</span><span class=""> 1459: 	my ($error_msg, $bare_key, @args) = @_;
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1460: 	return %{$args[0]}              if ref($args[0]) eq &#39;HASH&#39;;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1461: 	Carp::croak($error_msg)         if ref($args[0]);
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1462: 	return @args                    if @args &amp;&amp; @args % 2 == 0;
+</span><p> <b> Mutants (Total: 3, Killed: 3, Survived: 0)</b><p><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1463: 	return ($bare_key =&gt; $args[0])  if @args == 1;
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class=""> 1464: 	# M7 (logic-gap closure): odd-count &gt; 1 is not a valid calling convention.
+</span><span class=""> 1465: 	# The former code silently returned () here, discarding the trailing elements.
+</span><span class=""> 1466: 	# Fail fast instead of propagating a malformed argument list downstream.
+</span><span class=""> 1467: 	Carp::croak($error_msg)         if @args;
+</span><span class=""> 1468: 	return ();
+</span><span class=""> 1469: }
+</span><span class=""> 1470: 
+</span><span class=""> 1471: # Purpose:  Try to geocode each candidate place string via the openaddr backend,
+</span><span class=""> 1472: #           annotating every hit with location/text/confidence metadata and
+</span><span class=""> 1473: #           memoising misses to avoid re-querying the same failing string.
+</span><span class=""> 1474: # Entry:    $self       - geocoder instance with {openaddr} and {scantext_misses}.
+</span><span class=""> 1475: #           $candidates - arrayref of place-name strings to probe.
+</span><span class=""> 1476: #           $region     - optional country appended to each candidate: an ISO
+</span><span class=""> 1477: #                         code, or the name from %_REGION_COUNTRY.
+</span><span class=""> 1478: #           $confidence - numeric confidence score assigned to all hits.
+</span><span class=""> 1479: #           $scantext   - original free text (stored inside each result object).
+</span><span class=""> 1480: # Exit:     Arrayref of Geo::Location::Point objects; empty arrayref on no hits.
+</span><span class=""> 1481: # Side Effects: Populates $self-&gt;{scantext_misses} for every non-matching place.
+</span><span class=""> 1482: sub _resolve_scan_candidates {
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1483 → 1485 → 1500</span></span> 1483: 	my ($self, $candidates, $region, $confidence, $scantext) = @_;
+</span><span class=""> 1484: 	my @results;
+</span><span class=""> 1485: 	for my $place (@{$candidates}) {
+</span><span class=""> 1486: 		my $location = $region ? &quot;$place, $region&quot; : $place;
+</span><span class=""> 1487: 		next if $self-&gt;_scantext_missed($location);
+</span><span class=""> 1488: 		my @res = grep { defined } $self-&gt;{&#39;openaddr&#39;}-&gt;geocode($location);
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1489: 		if (@res) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class=""> 1490: 			for my $entry (@res) {
+</span><span class=""> 1491: 				$entry-&gt;{&#39;location&#39;}   = $location;
+</span><span class=""> 1492: 				$entry-&gt;{&#39;text&#39;}       = $scantext;
+</span><span class=""> 1493: 				$entry-&gt;{&#39;confidence&#39;} = $confidence;
+</span><span class=""> 1494: 			}
+</span><span class=""> 1495: 			push @results, @res;
+</span><span class=""> 1496: 		} else {
+</span><span class=""> 1497: 			$self-&gt;_remember_scantext_miss($location);
+</span><span class=""> 1498: 		}
+</span><span class=""> 1499: 	}
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1500: 	return \@results;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1501: }
+</span><span class=""> 1502: 
+</span><span class=""> 1503: # Purpose:  The key a scantext miss is remembered under.  A miss depends on what
+</span><span class=""> 1504: #           was searched for, so a different region or ignore_words is another search.
+</span><span class=""> 1505: # Entry:    $text; $region and $ignore_words as given to geocode(), or undef.
+</span><span class=""> 1506: # Exit:     The text itself when there are no options, otherwise a composite key.
+</span><span class=""> 1507: sub _scantext_miss_key {
+</span><span class=""> 1508: 	my ($text, $region, $ignore_words) = @_;
+</span><span class=""> 1509: 
+</span><span class=""> 1510: 	my @words = $ignore_words ? sort(map { lc($_) } @{$ignore_words}) : ();
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1511: 	return $text if !length($region // &#39;&#39;) &amp;&amp; !@words;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1512: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1513: 	return join(&quot;\0&quot;, $text, uc($region // &#39;&#39;), @words);
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1514: }
+</span><span class=""> 1515: 
+</span><span class=""> 1516: # Purpose:  Is this key a scantext miss that has not expired?
+</span><span class=""> 1517: # Side Effects: Forgets everything after clear_miss_cache(), and an expired entry.
+</span><span class=""> 1518: sub _scantext_missed {
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1519 → 1522 → 1528</span></span> 1519: 	my ($self, $key) = @_;
+</span><span class=""> 1520: 
+</span><span class=""> 1521: 	my $misses = $self-&gt;{&#39;scantext_misses&#39;} or return 0;
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1522: 	if (($self-&gt;{&#39;scantext_generation&#39;} // 0) != $_scantext_generation) {
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1523: 		%{$misses} = ();
+</span><span class=""> 1524: 		$self-&gt;{&#39;scantext_generation&#39;} = $_scantext_generation;
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1525: 		return 0;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1526: 	}
+</span><span class=""> 1527: 
+</span><span class=""> 1528: 	my $expires_at = $misses-&gt;{$key} // return 0;
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1529: 	return 1 if $expires_at &gt; time();
+</span><p> <b> Mutants (Total: 5, Killed: 5, Survived: 0)</b><p><span class=""> 1530: 	delete $misses-&gt;{$key};
+</span><span class=""> 1531: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1532: 	return 0;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1533: }
+</span><span class=""> 1534: 
+</span><span class=""> 1535: # Purpose:  Remember a scantext miss for as long as MissCache remembers a miss.
+</span><span class=""> 1536: # Side Effects: Starts again rather than grow past $SCANTEXT_MISS_LIMIT entries.
+</span><span class=""> 1537: sub _remember_scantext_miss {
+</span><span class=""> 1538: 	my ($self, $key) = @_;
+</span><span class=""> 1539: 
+</span><span class=""> 1540: 	my $misses = $self-&gt;{&#39;scantext_misses&#39;} //= {};
+</span><span class="survived-3 tooltip" data-tooltip="Boundary mutation survived. Add tests around edge values (e.g. min, max, off-by-one)."> 1541: 	%{$misses} = () if keys(%{$misses}) &gt;= $SCANTEXT_MISS_LIMIT;
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 3, Killed: 0, Survived: 3)</summary>
+					<ul>
+				<li><b>NUM_BOUNDARY_1541_38_&gt;: Numeric boundary flip &gt;= to &gt;</b><br>HIGH: Likely missing edge-case test (boundary value)
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boundary test suggestion
+is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>NUM_BOUNDARY_1541_38_&lt;: Numeric boundary flip &gt;= to &lt;</b><br>HIGH: Likely missing edge-case test (boundary value)
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boundary test suggestion
+is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>NUM_BOUNDARY_1541_38_&lt;=: Numeric boundary flip &gt;= to &lt;=</b><br>HIGH: Likely missing edge-case test (boundary value)
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boundary test suggestion
+is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class=""> 1542: 	$misses-&gt;{$key} = time() + Geo::Coder::Free::MissCache-&gt;expires_after();
+</span><span class=""> 1543: 	$self-&gt;{&#39;scantext_generation&#39;} //= $_scantext_generation;
+</span><span class=""> 1544: 
+</span><span class=""> 1545: 	return;
+</span><span class=""> 1546: }
+</span><span class=""> 1547: 
+</span><span class=""> 1548: # Purpose:  Slide a window of $n words across $text and return all comma-joined
+</span><span class=""> 1549: #           n-grams, excluding pure-numeric tokens and stopwords.  A token of
+</span><span class=""> 1550: #           digits only is not a word of a place name, which is the question
+</span><span class=""> 1551: #           Geo::Location::Predicate::_valid_location() answers, so it is asked
+</span><span class=""> 1552: #           there rather than spelled out here (t/location-rule.t fails if the
+</span><span class=""> 1553: #           rule is written out again).
+</span><span class=""> 1554: #           Replaces the former _find_word_triplets ($n=3) and
+</span><span class=""> 1555: #           _find_word_duplets ($n=2) which were identical except for window size
+</span><span class=""> 1556: #           and the duplets version was missing the lc() normalisation on stopwords.
+</span><span class=""> 1557: # Entry:    $text - raw string; $n - window size; $stop - stopword hashref.
+</span><span class=""> 1558: # Exit:     Flat list of n-gram strings.
+</span><span class=""> 1559: sub _find_word_ngrams {
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1560 → 1566 → 1569</span></span> 1560: 	my ($text, $n, $stop) = @_;
+</span><span class=""> 1561: 	$text =~ s/,+/ /g;
+</span><span class=""> 1562: 	$text =~ s/\s+/ /g;
+</span><span class=""> 1563: 	$text =~ s/^\s+|\s+$//g;
+</span><span class=""> 1564: 	my @words = grep { !$stop-&gt;{lc $_} &amp;&amp; _valid_location($_) } split /\s+/, $text;
+</span><span class=""> 1565: 	my @ngrams;
+</span><span class=""> 1566: 	for my $i (0 .. $#words - ($n - 1)) {
+</span><span class=""> 1567: 		push @ngrams, join &#39;, &#39;, @words[$i .. $i + $n - 1];
+</span><span class=""> 1568: 	}
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1569: 	return @ngrams;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1570: }
+</span><span class=""> 1571: 
+</span><span class=""> 1572: # Purpose:  Extract structured US street addresses from free text.
+</span><span class=""> 1573: # Entry:    $text - arbitrary string.
+</span><span class=""> 1574: # Exit:     List of full address strings matching the US pattern.
+</span><span class=""> 1575: sub _find_us_addresses {
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1576 → 1586 → 1589</span></span> 1576: 	my $text = shift;
+</span><span class=""> 1577: 	my @addresses;
+</span><span class=""> 1578: 	my $re = qr/
+</span><span class=""> 1579: 		\b \d{1,5} \s+                                      # house number
+</span><span class=""> 1580: 		(?:[A-Za-z0-9]+(?:\s+[A-Za-z0-9]+){0,6}) \s+       # street name: 1-7 words (bounded)
+</span><span class=""> 1581: 		(?:Avenue|Ave\.?|Boulevard|Blvd\.?|Road|Rd\.?|Lane|Ln\.?|Drive|Dr\.?|Street|St\.?)
+</span><span class=""> 1582: 		(?:\s+[A-Za-z]{2})? ,\s*
+</span><span class=""> 1583: 		(?:[A-Za-z]+(?:\s+[A-Za-z]+){0,3}) ,\s*            # city: 1-4 words
+</span><span class=""> 1584: 		[A-Z]{2} \s* (?:\d{5}(?:-\d{4})?)? \b              # state + optional zip
+</span><span class=""> 1585: 	/x;
+</span><span class=""> 1586: 	while ($text =~ /$re/g) {
+</span><span class=""> 1587: 		push @addresses, $&amp;;
+</span><span class=""> 1588: 	}
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1589: 	return @addresses;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1590: }
+</span><span class=""> 1591: 
+</span><span class=""> 1592: # Purpose:  Extract British-style addresses from free text.
+</span><span class=""> 1593: # Entry:    $text - arbitrary string.
+</span><span class=""> 1594: # Exit:     List of trimmed address strings.
+</span><span class=""> 1595: sub _find_gb_addresses {
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1596 → 1617 → 1621</span></span> 1596: 	my $text = shift;
+</span><span class=""> 1597: 	my @addresses;
+</span><span class=""> 1598: 	# ReDoS fix: the former pattern used \s*,?\s* between all parts and
+</span><span class=""> 1599: 	# [A-Za-z\s&#39;-]+ groups - with commas optional, the engine must try all
+</span><span class=""> 1600: 	# possible splits of a long string among 5 overlapping space-containing
+</span><span class=""> 1601: 	# groups, causing exponential backtracking.  Making commas mandatory
+</span><span class=""> 1602: 	# eliminates the ambiguity entirely: UK postal addresses always have commas.
+</span><span class=""> 1603: 	# All groups are non-capturing (only $&amp; is used).
+</span><span class=""> 1604: 	my $re = qr/
+</span><span class=""> 1605: 		\b
+</span><span class=""> 1606: 		(?:\d{1,5} | [\w&#39;-]+)                   # house number or single-word name
+</span><span class=""> 1607: 		\s+
+</span><span class=""> 1608: 		(?:[\w&#39;-]+(?:\s+[\w&#39;-]+){0,5})           # street name (up to 6 words)
+</span><span class=""> 1609: 		\s*,\s*                                   # COMMA REQUIRED - kills the ambiguity
+</span><span class=""> 1610: 		(?:[\w&#39;-]+(?:\s+[\w&#39;-]+){0,3})           # town (up to 4 words)
+</span><span class=""> 1611: 		\s*,\s*                                   # COMMA REQUIRED
+</span><span class=""> 1612: 		(?:[\w&#39;-]+(?:\s+[\w&#39;-]+){0,3})           # county (up to 4 words)
+</span><span class=""> 1613: 		\s*,\s*                                   # COMMA REQUIRED
+</span><span class=""> 1614: 		(?:[\w&#39;-]+(?:\s+[\w&#39;-]+){0,2})           # country (up to 3 words)
+</span><span class=""> 1615: 		\b
+</span><span class=""> 1616: 	/x;
+</span><span class=""> 1617: 	while ($text =~ /$re/g) {
+</span><span class=""> 1618: 		(my $addr = $&amp;) =~ s/[,\s]+$//;
+</span><span class=""> 1619: 		push @addresses, $addr;
+</span><span class=""> 1620: 	}
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1621: 	return @addresses;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1622: }
+</span><span class=""> 1623: 
+</span><span class=""> 1624: # Purpose:  Extract Canadian street addresses from free text.
+</span><span class=""> 1625: # Entry:    $text - arbitrary string.
+</span><span class=""> 1626: # Exit:     List of full address strings matching the Canadian pattern.
+</span><span class=""> 1627: sub _find_ca_addresses {
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1628 → 1639 → 1642</span></span> 1628: 	my $text = shift;
+</span><span class=""> 1629: 	my @addresses;
+</span><span class=""> 1630: 	my $re = qr/
+</span><span class=""> 1631: 		\b \d{1,5} \s+                                         # house number
+</span><span class=""> 1632: 		(?:[A-Za-z0-9]+(?:\s+[A-Za-z0-9]+){0,6}) \s+          # street name: 1-7 words (bounded)
+</span><span class=""> 1633: 		(?:Avenue|Ave\.?|Boulevard|Blvd\.?|Road|Rd\.?|Lane|Ln\.?|Drive|Dr\.?|Street|St\.?|Circle|Crescent|Cres\.?)
+</span><span class=""> 1634: 		\s*,\s*
+</span><span class=""> 1635: 		(?:[A-Za-z]+(?:\s+[A-Za-z]+){0,3}) \s*,\s*            # city: 1-4 words
+</span><span class=""> 1636: 		[A-Z]{2} \s*,?\s*
+</span><span class=""> 1637: 		(?:[A-Z]\d[A-Z]\s?\d[A-Z]\d)? \b                      # optional postal code
+</span><span class=""> 1638: 	/x;
+</span><span class=""> 1639: 	while ($text =~ /$re/g) {
+</span><span class=""> 1640: 		push @addresses, $&amp;;
+</span><span class=""> 1641: 	}
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1642: 	return @addresses;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1643: }
+</span><span class=""> 1644: 
+</span><span class=""> 1645: # _normalize and _abbreviate are imported from Geo::Coder::Free::Utils.
+</span><span class=""> 1646: 
+</span><span class=""> 1647: =head1 GETTING STARTED
+</span><span class=""> 1648: 
+</span><span class=""> 1649: To download, import and set up the local database:
+</span><span class=""> 1650: before running C&lt;make&gt;, but after running C&lt;perl Makefile.PL&gt;, follow these instructions.
+</span><span class=""> 1651: 
+</span><span class=""> 1652: Optionally set C&lt;OPENADDR_HOME&gt; to point to an empty directory and download the data from
+</span><span class=""> 1653: L&lt;http://results.openaddresses.io&gt; into that directory; and
+</span><span class=""> 1654: optionally set C&lt;WHOSONFIRST_HOME&gt; to point to an empty directory and download the data using
+</span><span class=""> 1655: L&lt;https://github.com/nigelhorne/NJH-Snippets/blob/master/bin/wof-clone&gt;.
+</span><span class=""> 1656: The script C&lt;bin/download_databases&gt; (see below) will do those for you.
+</span><span class=""> 1657: You do not need to download the MaxMind data - that is downloaded automatically.
+</span><span class=""> 1658: 
+</span><span class=""> 1659: You will need to create the database used by C&lt;Geo::Coder::Free&gt;.
+</span><span class=""> 1660: 
+</span><span class=""> 1661: Install L&lt;App::csv2sqlite&gt; and L&lt;https://github.com/nigelhorne/NJH-Snippets&gt;.
+</span><span class=""> 1662: Run C&lt;bin/create_sqlite&gt; - this converts the MaxMind &quot;cities&quot; database from CSV to SQLite.
+</span><span class=""> 1663: 
+</span><span class=""> 1664: To use with MariaDB, set C&lt;MARIADB_SERVER=&quot;$hostname;$port&quot;&gt; and
+</span><span class=""> 1665: C&lt;MARIADB_USER=&quot;$user;$password&quot;&gt; (TODO: username/password should be asked for interactively).
+</span><span class=""> 1666: The code will use a database called C&lt;geo_code_free&gt;, which will be dropped and recreated if it exists.
+</span><span class=""> 1667: C&lt;$user&gt; needs only DROP, CREATE, SELECT, INSERT, and INDEX privileges on that database.
+</span><span class=""> 1668: 
+</span><span class=""> 1669: The following optional steps download and install large databases.
+</span><span class=""> 1670: This will take a long time and use a lot of disc space.
+</span><span class=""> 1671: 
+</span><span class=""> 1672: =over 4
+</span><span class=""> 1673: 
+</span><span class=""> 1674: =item 1
+</span><span class=""> 1675: 
+</span><span class=""> 1676: C&lt;mkdir $WHOSONFIRST_HOME; cd $WHOSONFIRST_HOME&gt; then run C&lt;wof-clone&gt; from NJH-Snippets.
+</span><span class=""> 1677: 
+</span><span class=""> 1678: This can take a long time because it contains many nested directories, which filesystem drivers
+</span><span class=""> 1679: can be slow to navigate (particularly on EXT4 and ZFS).
+</span><span class=""> 1680: 
+</span><span class=""> 1681: =item 2
+</span><span class=""> 1682: 
+</span><span class=""> 1683: Install L&lt;https://github.com/dr5hn/countries-states-cities-database.git&gt; into C&lt;$DR5HN_HOME&gt;.
+</span><span class=""> 1684: This data covers cities only, so it is not used when C&lt;OSM_HOME&gt; is set (OSM is far more
+</span><span class=""> 1685: comprehensive).  Only Australia, Canada, and the US are imported, as the UK data is difficult
+</span><span class=""> 1686: to parse.
+</span><span class=""> 1687: 
+</span><span class=""> 1688: =item 3
+</span><span class=""> 1689: 
+</span><span class=""> 1690: Run C&lt;bin/download_databases&gt; - this downloads the Who&#39;s On First, OpenAddr, OpenStreetMap,
+</span><span class=""> 1691: and dr5hn databases.
+</span><span class=""> 1692: OpenStreetMap now uses PBF files, so you will need C&lt;apt install osmium-tool&gt; first.
+</span><span class=""> 1693: Check the values of C&lt;OSM_HOME&gt;, C&lt;OPENADDR_HOME&gt;, C&lt;DR5HN_HOME&gt; and C&lt;WHOSONFIRST_HOME&gt;
+</span><span class=""> 1694: within that script and adjust them for your setup.
+</span><span class=""> 1695: The C&lt;Makefile.PL&gt; file downloads the MaxMind database automatically, as it is not optional.
+</span><span class=""> 1696: 
+</span><span class=""> 1697: =item 4
+</span><span class=""> 1698: 
+</span><span class=""> 1699: Run C&lt;bin/create_db&gt; - this creates the database used by C&lt;Geo::Coder::Free&gt; from the data you
+</span><span class=""> 1700: have just downloaded.
+</span><span class=""> 1701: The database is called C&lt;openaddr.sql&gt; for historical reasons (before Who&#39;s On First was added);
+</span><span class=""> 1702: it actually contains data from all sources above.
+</span><span class=""> 1703: 
+</span><span class=""> 1704: =back
+</span><span class=""> 1705: 
+</span><span class=""> 1706: Now you are ready to run C&lt;make&gt;.
+</span><span class=""> 1707: See the comment at the start of C&lt;createdatabase.PL&gt; for further details.
+</span><span class=""> 1708: 
+</span><span class=""> 1709: =head1 MORE INFORMATION
+</span><span class=""> 1710: 
+</span><span class=""> 1711: I have written several Perl genealogy programs including
+</span><span class=""> 1712: L&lt;gedcom|https://github.com/nigelhorne/gedcom&gt; and
+</span><span class=""> 1713: L&lt;ged2site|https://github.com/nigelhorne/ged2site&gt;.
+</span><span class=""> 1714: One of the things these do is check the validity of a family tree, including verifying place-names.
+</span><span class=""> 1715: Of course places do change names and spelling becomes more consistent over the years, but the vast
+</span><span class=""> 1716: majority remain the same - enough to make computerised verification worthwhile.
+</span><span class=""> 1717: 
+</span><span class=""> 1718: =head1 BUGS
+</span><span class=""> 1719: 
+</span><span class=""> 1720: Some lookups fail.  Please file a bug report at
+</span><span class=""> 1721: L&lt;https://rt.cpan.org/NoAuth/Bugs.html?Dist=Geo-Coder-Free&gt;.
+</span><span class=""> 1722: 
+</span><span class=""> 1723: The MaxMind data contains cities only.
+</span><span class=""> 1724: The OpenAddresses data does not cover the whole globe.
+</span><span class=""> 1725: C&lt;London, England&gt; cannot be parsed yet.
+</span><span class=""> 1726: 
+</span><span class=""> 1727: =head1 SEE ALSO
+</span><span class=""> 1728: 
+</span><span class=""> 1729: =over 4
+</span><span class=""> 1730: 
+</span><span class=""> 1731: =item * L&lt;Configure an Object at Runtime|Object::Configure&gt;
+</span><span class=""> 1732: 
+</span><span class=""> 1733: =item * L&lt;Test Dashboard|https://nigelhorne.github.io/Geo-Coder-Free/coverage/&gt;
+</span><span class=""> 1734: 
+</span><span class=""> 1735: =back
+</span><span class=""> 1736: 
+</span><span class=""> 1737: L&lt;Geo::Coder::Free::Local&gt;, L&lt;Geo::Coder::Free::MaxMind&gt;,
+</span><span class=""> 1738: L&lt;Geo::Coder::Free::OpenAddresses&gt;,
+</span><span class=""> 1739: L&lt;https://openaddresses.io/&gt;, L&lt;https://www.maxmind.com/&gt;,
+</span><span class=""> 1740: L&lt;https://www.geonames.org/&gt;, L&lt;https://www.whosonfirst.org/&gt;.
+</span><span class=""> 1741: 
+</span><span class=""> 1742: =head1 AUTHOR
+</span><span class=""> 1743: 
+</span><span class=""> 1744: Nigel Horne C&lt;&lt; &lt;njh@nigelhorne.com&gt; &gt;&gt;
+</span><span class=""> 1745: 
+</span><span class=""> 1746: =head1 FORMAL SPECIFICATION
+</span><span class=""> 1747: 
+</span><span class=""> 1748: =head2 new
+</span><span class=""> 1749: 
+</span><span class=""> 1750:     GeoCoderFreeState ::= &acirc;&#159;&uml;&acirc;&#159;&uml; maxmind     : MaxMind_Geocoder;
+</span><span class=""> 1751:                               openaddr    : OpenAddr_Geocoder | undef;
+</span><span class=""> 1752:                               alternatives: Map[STRING &acirc;&#134;&#146; STRING];
+</span><span class=""> 1753:                               cache       : Cache | undef &acirc;&#159;&copy;&acirc;&#159;&copy;
+</span><span class=""> 1754: 
+</span><span class=""> 1755:     OpenAddrState ::= &acirc;&#159;&uml;&acirc;&#159;&uml; openaddr  : PATH;
+</span><span class=""> 1756:                           cache     : Cache | undef;
+</span><span class=""> 1757:                           libpostal : BOOLEAN &acirc;&#159;&copy;&acirc;&#159;&copy;
+</span><span class=""> 1758: 
+</span><span class=""> 1759:     Init : Params &acirc;&#134;&#146; GeoCoderFreeState
+</span><span class=""> 1760:     &acirc;&#136;&#128; p : Params &acirc;&#128;&cent;
+</span><span class=""> 1761:       let oa_path == p.openaddr &acirc;&#136;&uml; env.OPENADDR_HOME &acirc;&#128;&cent;
+</span><span class=""> 1762:       GeoCoderFreeState.openaddr = if oa_path &acirc;&#137;&nbsp; &acirc;&#136;&#133;
+</span><span class=""> 1763:                                    then OpenAddresses(oa_path, p.cache, p.libpostal)
+</span><span class=""> 1764:                                    else undef fi
+</span><span class=""> 1765:       &acirc;&#136;&sect; (oa_path &acirc;&#137;&nbsp; &acirc;&#136;&#133; &acirc;&#159;&sup1; GeoCoderFreeState.openaddr.libpostal =
+</span><span class=""> 1766:                           if p.libpostal = undef then true else p.libpostal fi)
+</span><span class=""> 1767: 
+</span><span class=""> 1768:     -- libpostal = false: Geo::libpostal is never loaded or called
+</span><span class=""> 1769:     &acirc;&#136;&#128; s : OpenAddrState &acirc;&#128;&cent; &Acirc;&not; s.libpostal &acirc;&#159;&sup1; Geo::libpostal &acirc;&#136;&#137; loaded_by(s.geocode)
+</span><span class=""> 1770: 
+</span><span class=""> 1771: =head2 valid_location
+</span><span class=""> 1772: 
+</span><span class=""> 1773:     ValidLocation : Any &acirc;&#134;&#146; BOOLEAN
+</span><span class=""> 1774:     &acirc;&#136;&#128; x : Any &acirc;&#128;&cent;
+</span><span class=""> 1775:       ValidLocation(x) = (x &acirc;&#137;&nbsp; &acirc;&#136;&#133; &acirc;&#136;&sect; &Acirc;&not; ref(x) &acirc;&#136;&sect; x &acirc;&#137;&nbsp; &quot;&quot; &acirc;&#136;&sect; x &acirc;&#136;&#139; non-digit)
+</span><span class=""> 1776: 
+</span><span class=""> 1777: =head2 geocode
+</span><span class=""> 1778: 
+</span><span class=""> 1779:     ErrorMode ::= &quot;croak&quot; | &quot;undef&quot;
+</span><span class=""> 1780: 
+</span><span class=""> 1781:     Geocode : Address &Atilde;&#151; Region? &Atilde;&#151; ErrorMode? &acirc;&#134;&#146; Point?
+</span><span class=""> 1782:     &acirc;&#136;&#128; addr : Address; r : Region?; e : ErrorMode? &acirc;&#128;&cent;
+</span><span class=""> 1783:       let mode == e &acirc;&#136;&uml; &quot;croak&quot; &acirc;&#128;&cent;
+</span><span class=""> 1784:       let backends == (openaddr &acirc;&#137;&nbsp; undef &acirc;&#159;&sup1; [OpenAddresses, Local, MaxMind])
+</span><span class=""> 1785:                     &acirc;&#136;&sect; (openaddr = undef &acirc;&#159;&sup1; [MaxMind]) &acirc;&#128;&cent;
+</span><span class=""> 1786:       addr = &quot;&quot; &acirc;&#159;&sup1; result = &acirc;&#136;&#133;
+</span><span class=""> 1787:       &acirc;&#136;&sect; addr &acirc;&#137;&nbsp; &quot;&quot; &acirc;&#136;&sect; &Acirc;&not; ValidLocation(addr) &acirc;&#159;&sup1; (mode = &quot;undef&quot; &acirc;&#159;&sup1; result = &acirc;&#136;&#133; | mode = &quot;croak&quot; &acirc;&#159;&sup1; &acirc;&#138;&yen;)
+</span><span class=""> 1788:       &acirc;&#136;&sect; ValidLocation(addr) &acirc;&#159;&sup1;
+</span><span class=""> 1789:       result = first { defined } map { b.geocode(addr, r) } backends
+</span><span class=""> 1790:       -- with OpenAddresses, addr rewritten by the alternatives map is tried before MaxMind
+</span><span class=""> 1791: 
+</span><span class=""> 1792: =head2 geocode (scantext)
+</span><span class=""> 1793: 
+</span><span class=""> 1794:     Scantext : TEXT &Atilde;&#151; Region? &Atilde;&#151; ignore_words? &acirc;&#134;&#146; seq Point
+</span><span class=""> 1795:     &acirc;&#136;&#128; t : TEXT; r : Region?; w : ignore_words? &acirc;&#128;&cent;
+</span><span class=""> 1796:       openaddr = undef &acirc;&#159;&sup1; result = &acirc;&#136;&#133;
+</span><span class=""> 1797:       &acirc;&#136;&sect; (t, r, w) &acirc;&#136;&#136; misses &acirc;&#159;&sup1; result = &acirc;&#136;&#133;
+</span><span class=""> 1798:       &acirc;&#136;&sect; result = first { non-empty } of
+</span><span class=""> 1799:           direct(t), triplets(t, r, w), duplets(t, r, w), pattern(t, r), regional(t, r)
+</span><span class=""> 1800:       &acirc;&#136;&sect; result = &acirc;&#136;&#133; &acirc;&#159;&sup1; misses&#39; = misses &acirc;&#136;&ordf; { (t, r, w) }
+</span><span class=""> 1801: 
+</span><span class=""> 1802: =head2 geocode_many
+</span><span class=""> 1803: 
+</span><span class=""> 1804:     GeocodeMany : seq Address &Atilde;&#151; Region? &Atilde;&#151; ErrorMode? &acirc;&#134;&#146; Batch
+</span><span class=""> 1805:     &acirc;&#136;&#128; vs : seq Address &acirc;&#128;&cent;
+</span><span class=""> 1806:       let ds == distinct(vs) &acirc;&#128;&cent;
+</span><span class=""> 1807:       ds &acirc;&#136;&copy; RESERVED &acirc;&#137;&nbsp; &acirc;&#136;&#133; &acirc;&#159;&sup1; &acirc;&#138;&yen;
+</span><span class=""> 1808:       &acirc;&#136;&sect; Batch.resolved + Batch.unresolved = # ds
+</span><span class=""> 1809:       &acirc;&#136;&sect; Batch.lookups &acirc;&#137;&curren; # ds
+</span><span class=""> 1810:       &acirc;&#136;&sect; &acirc;&#136;&#128; d &acirc;&#136;&#136; ds &acirc;&#128;&cent; Batch[d] = Geocode(d, r, e)
+</span><span class=""> 1811: 
+</span><span class=""> 1812: =head2 reverse_geocode
+</span><span class=""> 1813: 
+</span><span class=""> 1814:     ReverseGeocode : LatLng? &acirc;&#134;&#146; Location?
+</span><span class=""> 1815:     openaddr &acirc;&#137;&nbsp; undef &acirc;&#159;&sup1; &acirc;&#138;&yen;
+</span><span class=""> 1816:     &acirc;&#136;&sect; latlng &acirc;&#137;&nbsp; &acirc;&#136;&#133; &acirc;&#159;&sup1; result = MaxMind.reverse_geocode(latlng)
+</span><span class=""> 1817:     &acirc;&#136;&sect; latlng = &acirc;&#136;&#133; &acirc;&#159;&sup1; &acirc;&#138;&yen;
+</span><span class=""> 1818: 
+</span><span class=""> 1819: =head2 clear_miss_cache
+</span><span class=""> 1820: 
+</span><span class=""> 1821:     ClearMissCache : Scope? &acirc;&#134;&#146; BOOLEAN
+</span><span class=""> 1822:     scope = &acirc;&#136;&#133; &acirc;&#159;&sup1; misses&#39; = &acirc;&#136;&#133;
+</span><span class=""> 1823:     &acirc;&#136;&sect; scope &acirc;&#137;&nbsp; &acirc;&#136;&#133; &acirc;&#159;&sup1; misses&#39; = { m &acirc;&#136;&#136; misses | scope(m) not within scope }
+</span><span class=""> 1824: 
+</span><span class=""> 1825: =head2 provenance
+</span><span class=""> 1826: 
+</span><span class=""> 1827:     Provenance : Point? &acirc;&#134;&#146; (DISTRIBUTION?, BACKEND?, CONFIDENCE?, ACCURACY?)
+</span><span class=""> 1828:     &acirc;&#136;&#128; p : Point? &acirc;&#128;&cent;
+</span><span class=""> 1829:       Provenance(p) = if p &acirc;&#137;&nbsp; &acirc;&#136;&#133; &acirc;&#136;&sect; is_a_result(p)
+</span><span class=""> 1830:                       then &acirc;&#159;&uml;&acirc;&#159;&uml; p.geocoder,
+</span><span class=""> 1831:                               strip(&quot;Geo::Coder::Free::&quot;, p.database),
+</span><span class=""> 1832:                               p.confidence,
+</span><span class=""> 1833:                               p.accuracy &acirc;&#159;&copy;&acirc;&#159;&copy;
+</span><span class=""> 1834:                       else &acirc;&#136;&#133; fi
+</span><span class=""> 1835: 
+</span><span class=""> 1836: =head1 LICENSE AND COPYRIGHT
+</span><span class=""> 1837: 
+</span><span class=""> 1838: Copyright 2017-2026 Nigel Horne.  Licensed under GPL2 for personal use.
+</span><span class=""> 1839: 
+</span><span class=""> 1840: This product uses GeoLite2 data created by MaxMind,
+</span><span class=""> 1841: available from L&lt;https://www.maxmind.com/&gt;.
+</span><span class=""> 1842: 
+</span><span class=""> 1843: =cut
+</span><span class=""> 1844: 
+</span><span class=""> 1845: 1;
+</span><span class=""> 1846: 
+</span><span class=""> 1847: # Common mappings for looser lookups, one &quot;from = to&quot; per line; lines starting
+</span><span class=""> 1848: # with # are ignored.  They are tried only after every backend has missed, so
+</span><span class=""> 1849: # &quot;Tyne and Wear&quot; is a last try under the county GeoNames uses, not a claim
+</span><span class=""> 1850: # that all of Tyne and Wear is in North Tyneside.  A future version should load
+</span><span class=""> 1851: # these from an external, user-editable config file.  See also Local.pm&#39;s
+</span><span class=""> 1852: # %alternatives.
+</span><span class=""> 1853: __DATA__
+</span><span class=""> 1854: St Lawrence, Thanet, Kent = Ramsgate, Kent
+</span><span class=""> 1855: St Peters, Thanet, Kent = Broadstairs, Kent
+</span><span class=""> 1856: Minster, Thanet, Kent = Ramsgate, Kent
+</span><span class=""> 1857: Tyne and Wear = Borough of North Tyneside
+</span></pre>
+
+<script>
+function toggleTheme() {
+    const html = document.documentElement;
+    const current = html.getAttribute('data-theme');
+    const next = current === 'dark' ? 'light' : 'dark';
+    html.setAttribute('data-theme', next);
+    localStorage.setItem('theme', next);
+}
+
+(function() {
+    const saved = localStorage.getItem('theme');
+    if(saved) {
+        document.documentElement.setAttribute('data-theme', saved);
+    }
+})();
+
+document.addEventListener("mousemove", function(e) {
+	document.querySelectorAll(".lcsaj-tip-text, .cpd-tip-text").forEach(function(tip) {
+		tip.style.left = (e.clientX + 12) + "px";
+		tip.style.top  = (e.clientY + 12) + "px";
+	});
+});
+</script>
+</body>
+</html>
+	

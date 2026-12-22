@@ -290,7 +290,7 @@ a.intra-dot:hover { color: #7700bb; }
 <body>
 <button class="toggle" onclick="toggleTheme()">🌙 Toggle Theme</button>
 <div class="nav"><a href="../../../../index.html">&uarr; Dashboard</a> &nbsp; <a href="Free/Local.pm.html">lib/Geo/Coder/Free/Local.pm</a> &rarr; &nbsp; &nbsp;
-<a href="https://github.com/nigelhorne/Geo-Coder-Free/blob/3eb3fce6eab6a6d04882684e589bef140606b049/lib/Geo/Coder/Free.pm" target="_blank">View on GitHub &#128269;</a></div>
+<a href="https://github.com/nigelhorne/Geo-Coder-Free/blob/a1846642d4f935025af3beb9fbb4c403875e7ea5/lib/Geo/Coder/Free.pm" target="_blank">View on GitHub &#128269;</a></div>
 <h1>lib/Geo/Coder/Free.pm &mdash; Duplicate Code Regions</h1>
 <div class="legend cpd-legend">
   <span class="cpd-dot">&#9670;</span> Amber lines duplicate code in another file &mdash; hover for location.<br>
@@ -867,11 +867,11 @@ a.intra-dot:hover { color: #7700bb; }
   578: =head4 input
   579: 
   580:     # Input schema (Params::Validate::Strict) - at least one of location or scantext is required
-  581:     location     =&gt; { type =&gt; 'scalar',   optional =&gt; 1 }  # address string
-  582:     scantext     =&gt; { type =&gt; 'scalar',   optional =&gt; 1 }  # free text to scan for place names
+  581:     location     =&gt; { type =&gt; 'scalar',   optional =&gt; 1, matches =&gt; qr/\A(?=.*\D).+\z/s }  # address string
+  582:     scantext     =&gt; { type =&gt; 'scalar',   optional =&gt; 1, matches =&gt; qr/\A(?=.*\D).+\z/s }  # free text to scan for place names
   583:     region       =&gt; { type =&gt; 'scalar',   optional =&gt; 1 }  # ISO 3166-1 alpha-2 country code hint
   584:     ignore_words =&gt; { type =&gt; 'arrayref', optional =&gt; 1 }  # words to suppress during scantext scan
-  585:     on_error     =&gt; { type =&gt; 'scalar',   optional =&gt; 1 }  # 'croak' (default) or 'undef'
+  585:     on_error     =&gt; { type =&gt; 'scalar',   optional =&gt; 1, memberof =&gt; ['croak', 'undef'] }  # 'croak' (default) or 'undef'
   586: 
   587: The domain of each parameter:
   588: 
@@ -1251,7 +1251,7 @@ a.intra-dot:hover { color: #7700bb; }
   962:     # Input schema (Params::Validate::Strict) - values required, options optional
   963:     values   =&gt; { type =&gt; 'arrayref' }                  # location strings, one per row
   964:     region   =&gt; { type =&gt; 'scalar', optional =&gt; 1 }     # ISO 3166-1 alpha-2 country code hint
-  965:     on_error =&gt; { type =&gt; 'scalar', optional =&gt; 1 }     # 'croak' (the default) or 'undef'
+  965:     on_error =&gt; { type =&gt; 'scalar', optional =&gt; 1, memberof =&gt; ['croak', 'undef'] }  # 'croak' (the default) or 'undef'
   966: 
   967: The domain of each parameter:
   968: 
@@ -1597,7 +1597,7 @@ a.intra-dot:hover { color: #7700bb; }
  1308: =head4 input
  1309: 
  1310:     # Input schema (Params::Validate::Strict) - latlng required
- 1311:     latlng =&gt; { type =&gt; 'scalar' }  # "$lat,$long" comma-separated decimal degrees
+ 1311:     latlng =&gt; { type =&gt; 'scalar', matches =&gt; qr/\A-?[0-9]+\.?[0-9]*,-?[0-9]+\.?[0-9]*\z/ }  # "$lat,$long" comma-separated decimal degrees
  1312:     # NOTE: separate lat/lon/long keys are NOT supported at the Geo::Coder::Free
  1313:     # (facade) level.  When no OpenAddresses backend is configured, passing
  1314:     # lat/lon/long instead of latlng will croak "not yet supported".
@@ -1613,7 +1613,7 @@ a.intra-dot:hover { color: #7700bb; }
  1324: =head4 output
  1325: 
  1326:     # Output schema (Return::Set)
- 1327:     { type =&gt; 'object', isa =&gt; 'Geo::Location::Point', optional =&gt; 1 }
+ 1327:     { type =&gt; 'string', optional =&gt; 1 }   # place name, or undef when not found
  1328: 
  1329: =cut
  1330: 
@@ -1703,445 +1703,447 @@ a.intra-dot:hover { color: #7700bb; }
  1414: 	require Data::Dumper;
  1415: 
  1416: 	my $class    = shift;
- 1417: 	my $location = join ' ', @_;
- 1418: 
- 1419: 	my @rc = $ENV{'OPENADDR_HOME'}
- 1420: 		? $class-&gt;new(openaddr =&gt; $ENV{'OPENADDR_HOME'})-&gt;geocode($location)
- 1421: 		: $class-&gt;new()-&gt;geocode($location);
- 1422: 
- 1423: 	Carp::croak(_i18n('geocoding_failed', $0)) unless @rc;
+ 1417: 	my @words = @_;
+ 1418: 	@words = @{ $words[0] } if(@words == 1 &amp;&amp; ref($words[0]) eq 'ARRAY');
+ 1419: 	my $location = join ' ', map { defined($_) ? $_ : '' } @words;
+ 1420: 
+ 1421: 	my @rc = $ENV{'OPENADDR_HOME'}
+ 1422: 		? $class-&gt;new(openaddr =&gt; $ENV{'OPENADDR_HOME'})-&gt;geocode($location)
+ 1423: 		: $class-&gt;new()-&gt;geocode($location);
  1424: 
- 1425: 	print Data::Dumper-&gt;new([\@rc])-&gt;Dump();
- 1426: }
- 1427: 
- 1428: # -----------------------------------------------------------------------
- 1429: # Private helpers
+ 1425: 	Carp::croak(_i18n('geocoding_failed', $0)) unless @rc;
+ 1426: 
+ 1427: 	print Data::Dumper-&gt;new([\@rc])-&gt;Dump();
+ 1428: }
+ 1429: 
  1430: # -----------------------------------------------------------------------
- 1431: 
- 1432: # The rule geocode() rejects on - whether a string could be a location at all -
- 1433: # is defined in Geo::Location::Predicate, and imported above.  It is not
- 1434: # written out here as well: the backends ask the same question of what a caller
- 1435: # hands them, so one definition is what keeps valid_location(), the guard that
- 1436: # croaks and the backends from disagreeing about it.
- 1437: 
- 1438: # Purpose:  Return a formatted message string from the message table.
- 1439: #           Falls back to the raw key so call sites never die on a missing key.
- 1440: # Entry:    $key - message key; @args - sprintf format arguments.
- 1441: # Exit:     Formatted string.
- 1442: sub _i18n {
- 1443: 	my ($key, @args) = @_;
- 1444: 	my $fmt = $_MESSAGES{$key} // $key;
- 1445: 	return @args ? sprintf($fmt, @args) : $fmt;
- 1446: }
- 1447: 
- 1448: # Purpose:  Normalise the four calling conventions accepted by geocode/reverse_geocode:
- 1449: #             hashref, even-length key-val list, odd-length list, single bare string.
- 1450: # Entry:    $error_msg - message to croak if a non-hash reference is passed.
- 1451: #           $bare_key  - hash key to assign to a single bare string argument
- 1452: #                        ('location' for geocode, 'latlng' for reverse_geocode).
- 1453: #           @args - raw @_ after $self has been shifted.
- 1454: # Exit:     Flat key-value %params hash.
- 1455: # Side Effects: None; croaks on unsupported reference argument.
- 1456: sub _normalize_args {
- 1457: 	my ($error_msg, $bare_key, @args) = @_;
- 1458: 	return %{$args[0]}              if ref($args[0]) eq 'HASH';
- 1459: 	Carp::croak($error_msg)         if ref($args[0]);
- 1460: 	return @args                    if @args &amp;&amp; @args % 2 == 0;
- 1461: 	return ($bare_key =&gt; $args[0])  if @args == 1;
- 1462: 	# M7 (logic-gap closure): odd-count &gt; 1 is not a valid calling convention.
- 1463: 	# The former code silently returned () here, discarding the trailing elements.
- 1464: 	# Fail fast instead of propagating a malformed argument list downstream.
- 1465: 	Carp::croak($error_msg)         if @args;
- 1466: 	return ();
- 1467: }
- 1468: 
- 1469: # Purpose:  Try to geocode each candidate place string via the openaddr backend,
- 1470: #           annotating every hit with location/text/confidence metadata and
- 1471: #           memoising misses to avoid re-querying the same failing string.
- 1472: # Entry:    $self       - geocoder instance with {openaddr} and {scantext_misses}.
- 1473: #           $candidates - arrayref of place-name strings to probe.
- 1474: #           $region     - optional country appended to each candidate: an ISO
- 1475: #                         code, or the name from %_REGION_COUNTRY.
- 1476: #           $confidence - numeric confidence score assigned to all hits.
- 1477: #           $scantext   - original free text (stored inside each result object).
- 1478: # Exit:     Arrayref of Geo::Location::Point objects; empty arrayref on no hits.
- 1479: # Side Effects: Populates $self-&gt;{scantext_misses} for every non-matching place.
- 1480: sub _resolve_scan_candidates {
- 1481: 	my ($self, $candidates, $region, $confidence, $scantext) = @_;
- 1482: 	my @results;
- 1483: 	for my $place (@{$candidates}) {
- 1484: 		my $location = $region ? "$place, $region" : $place;
- 1485: 		next if $self-&gt;_scantext_missed($location);
- 1486: 		my @res = grep { defined } $self-&gt;{'openaddr'}-&gt;geocode($location);
- 1487: 		if (@res) {
- 1488: 			for my $entry (@res) {
- 1489: 				$entry-&gt;{'location'}   = $location;
- 1490: 				$entry-&gt;{'text'}       = $scantext;
- 1491: 				$entry-&gt;{'confidence'} = $confidence;
- 1492: 			}
- 1493: 			push @results, @res;
- 1494: 		} else {
- 1495: 			$self-&gt;_remember_scantext_miss($location);
- 1496: 		}
- 1497: 	}
- 1498: 	return \@results;
- 1499: }
- 1500: 
- 1501: # Purpose:  The key a scantext miss is remembered under.  A miss depends on what
- 1502: #           was searched for, so a different region or ignore_words is another search.
- 1503: # Entry:    $text; $region and $ignore_words as given to geocode(), or undef.
- 1504: # Exit:     The text itself when there are no options, otherwise a composite key.
- 1505: sub _scantext_miss_key {
- 1506: 	my ($text, $region, $ignore_words) = @_;
- 1507: 
- 1508: 	my @words = $ignore_words ? sort(map { lc($_) } @{$ignore_words}) : ();
- 1509: 	return $text if !length($region // '') &amp;&amp; !@words;
- 1510: 
- 1511: 	return join("\0", $text, uc($region // ''), @words);
- 1512: }
- 1513: 
- 1514: # Purpose:  Is this key a scantext miss that has not expired?
- 1515: # Side Effects: Forgets everything after clear_miss_cache(), and an expired entry.
- 1516: sub _scantext_missed {
- 1517: 	my ($self, $key) = @_;
- 1518: 
- 1519: 	my $misses = $self-&gt;{'scantext_misses'} or return 0;
- 1520: 	if (($self-&gt;{'scantext_generation'} // 0) != $_scantext_generation) {
- 1521: 		%{$misses} = ();
- 1522: 		$self-&gt;{'scantext_generation'} = $_scantext_generation;
- 1523: 		return 0;
- 1524: 	}
- 1525: 
- 1526: 	my $expires_at = $misses-&gt;{$key} // return 0;
- 1527: 	return 1 if $expires_at &gt; time();
- 1528: 	delete $misses-&gt;{$key};
- 1529: 
- 1530: 	return 0;
- 1531: }
- 1532: 
- 1533: # Purpose:  Remember a scantext miss for as long as MissCache remembers a miss.
- 1534: # Side Effects: Starts again rather than grow past $SCANTEXT_MISS_LIMIT entries.
- 1535: sub _remember_scantext_miss {
- 1536: 	my ($self, $key) = @_;
- 1537: 
- 1538: 	my $misses = $self-&gt;{'scantext_misses'} //= {};
- 1539: 	%{$misses} = () if keys(%{$misses}) &gt;= $SCANTEXT_MISS_LIMIT;
- 1540: 	$misses-&gt;{$key} = time() + Geo::Coder::Free::MissCache-&gt;expires_after();
- 1541: 	$self-&gt;{'scantext_generation'} //= $_scantext_generation;
- 1542: 
- 1543: 	return;
- 1544: }
- 1545: 
- 1546: # Purpose:  Slide a window of $n words across $text and return all comma-joined
- 1547: #           n-grams, excluding pure-numeric tokens and stopwords.  A token of
- 1548: #           digits only is not a word of a place name, which is the question
- 1549: #           Geo::Location::Predicate::_valid_location() answers, so it is asked
- 1550: #           there rather than spelled out here (t/location-rule.t fails if the
- 1551: #           rule is written out again).
- 1552: #           Replaces the former _find_word_triplets ($n=3) and
- 1553: #           _find_word_duplets ($n=2) which were identical except for window size
- 1554: #           and the duplets version was missing the lc() normalisation on stopwords.
- 1555: # Entry:    $text - raw string; $n - window size; $stop - stopword hashref.
- 1556: # Exit:     Flat list of n-gram strings.
- 1557: sub _find_word_ngrams {
- 1558: 	my ($text, $n, $stop) = @_;
- 1559: 	$text =~ s/,+/ /g;
- 1560: 	$text =~ s/\s+/ /g;
- 1561: 	$text =~ s/^\s+|\s+$//g;
- 1562: 	my @words = grep { !$stop-&gt;{lc $_} &amp;&amp; _valid_location($_) } split /\s+/, $text;
- 1563: 	my @ngrams;
- 1564: 	for my $i (0 .. $#words - ($n - 1)) {
- 1565: 		push @ngrams, join ', ', @words[$i .. $i + $n - 1];
- 1566: 	}
- 1567: 	return @ngrams;
- 1568: }
- 1569: 
- 1570: # Purpose:  Extract structured US street addresses from free text.
- 1571: # Entry:    $text - arbitrary string.
- 1572: # Exit:     List of full address strings matching the US pattern.
- 1573: sub _find_us_addresses {
- 1574: 	my $text = shift;
- 1575: 	my @addresses;
- 1576: 	my $re = qr/
- 1577: 		\b \d{1,5} \s+                                      # house number
- 1578: 		(?:[A-Za-z0-9]+(?:\s+[A-Za-z0-9]+){0,6}) \s+       # street name: 1-7 words (bounded)
- 1579: 		(?:Avenue|Ave\.?|Boulevard|Blvd\.?|Road|Rd\.?|Lane|Ln\.?|Drive|Dr\.?|Street|St\.?)
- 1580: 		(?:\s+[A-Za-z]{2})? ,\s*
- 1581: 		(?:[A-Za-z]+(?:\s+[A-Za-z]+){0,3}) ,\s*            # city: 1-4 words
- 1582: 		[A-Z]{2} \s* (?:\d{5}(?:-\d{4})?)? \b              # state + optional zip
- 1583: 	/x;
- 1584: 	while ($text =~ /$re/g) {
- 1585: 		push @addresses, $&amp;;
- 1586: 	}
- 1587: 	return @addresses;
- 1588: }
- 1589: 
- 1590: # Purpose:  Extract British-style addresses from free text.
- 1591: # Entry:    $text - arbitrary string.
- 1592: # Exit:     List of trimmed address strings.
- 1593: sub _find_gb_addresses {
- 1594: 	my $text = shift;
- 1595: 	my @addresses;
- 1596: 	# ReDoS fix: the former pattern used \s*,?\s* between all parts and
- 1597: 	# [A-Za-z\s'-]+ groups - with commas optional, the engine must try all
- 1598: 	# possible splits of a long string among 5 overlapping space-containing
- 1599: 	# groups, causing exponential backtracking.  Making commas mandatory
- 1600: 	# eliminates the ambiguity entirely: UK postal addresses always have commas.
- 1601: 	# All groups are non-capturing (only $&amp; is used).
- 1602: 	my $re = qr/
- 1603: 		\b
- 1604: 		(?:\d{1,5} | [\w'-]+)                   # house number or single-word name
- 1605: 		\s+
- 1606: 		(?:[\w'-]+(?:\s+[\w'-]+){0,5})           # street name (up to 6 words)
- 1607: 		\s*,\s*                                   # COMMA REQUIRED - kills the ambiguity
- 1608: 		(?:[\w'-]+(?:\s+[\w'-]+){0,3})           # town (up to 4 words)
- 1609: 		\s*,\s*                                   # COMMA REQUIRED
- 1610: 		(?:[\w'-]+(?:\s+[\w'-]+){0,3})           # county (up to 4 words)
+ 1431: # Private helpers
+ 1432: # -----------------------------------------------------------------------
+ 1433: 
+ 1434: # The rule geocode() rejects on - whether a string could be a location at all -
+ 1435: # is defined in Geo::Location::Predicate, and imported above.  It is not
+ 1436: # written out here as well: the backends ask the same question of what a caller
+ 1437: # hands them, so one definition is what keeps valid_location(), the guard that
+ 1438: # croaks and the backends from disagreeing about it.
+ 1439: 
+ 1440: # Purpose:  Return a formatted message string from the message table.
+ 1441: #           Falls back to the raw key so call sites never die on a missing key.
+ 1442: # Entry:    $key - message key; @args - sprintf format arguments.
+ 1443: # Exit:     Formatted string.
+ 1444: sub _i18n {
+ 1445: 	my ($key, @args) = @_;
+ 1446: 	my $fmt = $_MESSAGES{$key} // $key;
+ 1447: 	return @args ? sprintf($fmt, @args) : $fmt;
+ 1448: }
+ 1449: 
+ 1450: # Purpose:  Normalise the four calling conventions accepted by geocode/reverse_geocode:
+ 1451: #             hashref, even-length key-val list, odd-length list, single bare string.
+ 1452: # Entry:    $error_msg - message to croak if a non-hash reference is passed.
+ 1453: #           $bare_key  - hash key to assign to a single bare string argument
+ 1454: #                        ('location' for geocode, 'latlng' for reverse_geocode).
+ 1455: #           @args - raw @_ after $self has been shifted.
+ 1456: # Exit:     Flat key-value %params hash.
+ 1457: # Side Effects: None; croaks on unsupported reference argument.
+ 1458: sub _normalize_args {
+ 1459: 	my ($error_msg, $bare_key, @args) = @_;
+ 1460: 	return %{$args[0]}              if ref($args[0]) eq 'HASH';
+ 1461: 	Carp::croak($error_msg)         if ref($args[0]);
+ 1462: 	return @args                    if @args &amp;&amp; @args % 2 == 0;
+ 1463: 	return ($bare_key =&gt; $args[0])  if @args == 1;
+ 1464: 	# M7 (logic-gap closure): odd-count &gt; 1 is not a valid calling convention.
+ 1465: 	# The former code silently returned () here, discarding the trailing elements.
+ 1466: 	# Fail fast instead of propagating a malformed argument list downstream.
+ 1467: 	Carp::croak($error_msg)         if @args;
+ 1468: 	return ();
+ 1469: }
+ 1470: 
+ 1471: # Purpose:  Try to geocode each candidate place string via the openaddr backend,
+ 1472: #           annotating every hit with location/text/confidence metadata and
+ 1473: #           memoising misses to avoid re-querying the same failing string.
+ 1474: # Entry:    $self       - geocoder instance with {openaddr} and {scantext_misses}.
+ 1475: #           $candidates - arrayref of place-name strings to probe.
+ 1476: #           $region     - optional country appended to each candidate: an ISO
+ 1477: #                         code, or the name from %_REGION_COUNTRY.
+ 1478: #           $confidence - numeric confidence score assigned to all hits.
+ 1479: #           $scantext   - original free text (stored inside each result object).
+ 1480: # Exit:     Arrayref of Geo::Location::Point objects; empty arrayref on no hits.
+ 1481: # Side Effects: Populates $self-&gt;{scantext_misses} for every non-matching place.
+ 1482: sub _resolve_scan_candidates {
+ 1483: 	my ($self, $candidates, $region, $confidence, $scantext) = @_;
+ 1484: 	my @results;
+ 1485: 	for my $place (@{$candidates}) {
+ 1486: 		my $location = $region ? "$place, $region" : $place;
+ 1487: 		next if $self-&gt;_scantext_missed($location);
+ 1488: 		my @res = grep { defined } $self-&gt;{'openaddr'}-&gt;geocode($location);
+ 1489: 		if (@res) {
+ 1490: 			for my $entry (@res) {
+ 1491: 				$entry-&gt;{'location'}   = $location;
+ 1492: 				$entry-&gt;{'text'}       = $scantext;
+ 1493: 				$entry-&gt;{'confidence'} = $confidence;
+ 1494: 			}
+ 1495: 			push @results, @res;
+ 1496: 		} else {
+ 1497: 			$self-&gt;_remember_scantext_miss($location);
+ 1498: 		}
+ 1499: 	}
+ 1500: 	return \@results;
+ 1501: }
+ 1502: 
+ 1503: # Purpose:  The key a scantext miss is remembered under.  A miss depends on what
+ 1504: #           was searched for, so a different region or ignore_words is another search.
+ 1505: # Entry:    $text; $region and $ignore_words as given to geocode(), or undef.
+ 1506: # Exit:     The text itself when there are no options, otherwise a composite key.
+ 1507: sub _scantext_miss_key {
+ 1508: 	my ($text, $region, $ignore_words) = @_;
+ 1509: 
+ 1510: 	my @words = $ignore_words ? sort(map { lc($_) } @{$ignore_words}) : ();
+ 1511: 	return $text if !length($region // '') &amp;&amp; !@words;
+ 1512: 
+ 1513: 	return join("\0", $text, uc($region // ''), @words);
+ 1514: }
+ 1515: 
+ 1516: # Purpose:  Is this key a scantext miss that has not expired?
+ 1517: # Side Effects: Forgets everything after clear_miss_cache(), and an expired entry.
+ 1518: sub _scantext_missed {
+ 1519: 	my ($self, $key) = @_;
+ 1520: 
+ 1521: 	my $misses = $self-&gt;{'scantext_misses'} or return 0;
+ 1522: 	if (($self-&gt;{'scantext_generation'} // 0) != $_scantext_generation) {
+ 1523: 		%{$misses} = ();
+ 1524: 		$self-&gt;{'scantext_generation'} = $_scantext_generation;
+ 1525: 		return 0;
+ 1526: 	}
+ 1527: 
+ 1528: 	my $expires_at = $misses-&gt;{$key} // return 0;
+ 1529: 	return 1 if $expires_at &gt; time();
+ 1530: 	delete $misses-&gt;{$key};
+ 1531: 
+ 1532: 	return 0;
+ 1533: }
+ 1534: 
+ 1535: # Purpose:  Remember a scantext miss for as long as MissCache remembers a miss.
+ 1536: # Side Effects: Starts again rather than grow past $SCANTEXT_MISS_LIMIT entries.
+ 1537: sub _remember_scantext_miss {
+ 1538: 	my ($self, $key) = @_;
+ 1539: 
+ 1540: 	my $misses = $self-&gt;{'scantext_misses'} //= {};
+ 1541: 	%{$misses} = () if keys(%{$misses}) &gt;= $SCANTEXT_MISS_LIMIT;
+ 1542: 	$misses-&gt;{$key} = time() + Geo::Coder::Free::MissCache-&gt;expires_after();
+ 1543: 	$self-&gt;{'scantext_generation'} //= $_scantext_generation;
+ 1544: 
+ 1545: 	return;
+ 1546: }
+ 1547: 
+ 1548: # Purpose:  Slide a window of $n words across $text and return all comma-joined
+ 1549: #           n-grams, excluding pure-numeric tokens and stopwords.  A token of
+ 1550: #           digits only is not a word of a place name, which is the question
+ 1551: #           Geo::Location::Predicate::_valid_location() answers, so it is asked
+ 1552: #           there rather than spelled out here (t/location-rule.t fails if the
+ 1553: #           rule is written out again).
+ 1554: #           Replaces the former _find_word_triplets ($n=3) and
+ 1555: #           _find_word_duplets ($n=2) which were identical except for window size
+ 1556: #           and the duplets version was missing the lc() normalisation on stopwords.
+ 1557: # Entry:    $text - raw string; $n - window size; $stop - stopword hashref.
+ 1558: # Exit:     Flat list of n-gram strings.
+ 1559: sub _find_word_ngrams {
+ 1560: 	my ($text, $n, $stop) = @_;
+ 1561: 	$text =~ s/,+/ /g;
+ 1562: 	$text =~ s/\s+/ /g;
+ 1563: 	$text =~ s/^\s+|\s+$//g;
+ 1564: 	my @words = grep { !$stop-&gt;{lc $_} &amp;&amp; _valid_location($_) } split /\s+/, $text;
+ 1565: 	my @ngrams;
+ 1566: 	for my $i (0 .. $#words - ($n - 1)) {
+ 1567: 		push @ngrams, join ', ', @words[$i .. $i + $n - 1];
+ 1568: 	}
+ 1569: 	return @ngrams;
+ 1570: }
+ 1571: 
+ 1572: # Purpose:  Extract structured US street addresses from free text.
+ 1573: # Entry:    $text - arbitrary string.
+ 1574: # Exit:     List of full address strings matching the US pattern.
+ 1575: sub _find_us_addresses {
+ 1576: 	my $text = shift;
+ 1577: 	my @addresses;
+ 1578: 	my $re = qr/
+ 1579: 		\b \d{1,5} \s+                                      # house number
+ 1580: 		(?:[A-Za-z0-9]+(?:\s+[A-Za-z0-9]+){0,6}) \s+       # street name: 1-7 words (bounded)
+ 1581: 		(?:Avenue|Ave\.?|Boulevard|Blvd\.?|Road|Rd\.?|Lane|Ln\.?|Drive|Dr\.?|Street|St\.?)
+ 1582: 		(?:\s+[A-Za-z]{2})? ,\s*
+ 1583: 		(?:[A-Za-z]+(?:\s+[A-Za-z]+){0,3}) ,\s*            # city: 1-4 words
+ 1584: 		[A-Z]{2} \s* (?:\d{5}(?:-\d{4})?)? \b              # state + optional zip
+ 1585: 	/x;
+ 1586: 	while ($text =~ /$re/g) {
+ 1587: 		push @addresses, $&amp;;
+ 1588: 	}
+ 1589: 	return @addresses;
+ 1590: }
+ 1591: 
+ 1592: # Purpose:  Extract British-style addresses from free text.
+ 1593: # Entry:    $text - arbitrary string.
+ 1594: # Exit:     List of trimmed address strings.
+ 1595: sub _find_gb_addresses {
+ 1596: 	my $text = shift;
+ 1597: 	my @addresses;
+ 1598: 	# ReDoS fix: the former pattern used \s*,?\s* between all parts and
+ 1599: 	# [A-Za-z\s'-]+ groups - with commas optional, the engine must try all
+ 1600: 	# possible splits of a long string among 5 overlapping space-containing
+ 1601: 	# groups, causing exponential backtracking.  Making commas mandatory
+ 1602: 	# eliminates the ambiguity entirely: UK postal addresses always have commas.
+ 1603: 	# All groups are non-capturing (only $&amp; is used).
+ 1604: 	my $re = qr/
+ 1605: 		\b
+ 1606: 		(?:\d{1,5} | [\w'-]+)                   # house number or single-word name
+ 1607: 		\s+
+ 1608: 		(?:[\w'-]+(?:\s+[\w'-]+){0,5})           # street name (up to 6 words)
+ 1609: 		\s*,\s*                                   # COMMA REQUIRED - kills the ambiguity
+ 1610: 		(?:[\w'-]+(?:\s+[\w'-]+){0,3})           # town (up to 4 words)
  1611: 		\s*,\s*                                   # COMMA REQUIRED
- 1612: 		(?:[\w'-]+(?:\s+[\w'-]+){0,2})           # country (up to 3 words)
- 1613: 		\b
- 1614: 	/x;
- 1615: 	while ($text =~ /$re/g) {
- 1616: 		(my $addr = $&amp;) =~ s/[,\s]+$//;
- 1617: 		push @addresses, $addr;
- 1618: 	}
- 1619: 	return @addresses;
- 1620: }
- 1621: 
- 1622: # Purpose:  Extract Canadian street addresses from free text.
- 1623: # Entry:    $text - arbitrary string.
- 1624: # Exit:     List of full address strings matching the Canadian pattern.
- 1625: sub _find_ca_addresses {
- 1626: 	my $text = shift;
- 1627: 	my @addresses;
- 1628: 	my $re = qr/
- 1629: 		\b \d{1,5} \s+                                         # house number
- 1630: 		(?:[A-Za-z0-9]+(?:\s+[A-Za-z0-9]+){0,6}) \s+          # street name: 1-7 words (bounded)
- 1631: 		(?:Avenue|Ave\.?|Boulevard|Blvd\.?|Road|Rd\.?|Lane|Ln\.?|Drive|Dr\.?|Street|St\.?|Circle|Crescent|Cres\.?)
- 1632: 		\s*,\s*
- 1633: 		(?:[A-Za-z]+(?:\s+[A-Za-z]+){0,3}) \s*,\s*            # city: 1-4 words
- 1634: 		[A-Z]{2} \s*,?\s*
- 1635: 		(?:[A-Z]\d[A-Z]\s?\d[A-Z]\d)? \b                      # optional postal code
- 1636: 	/x;
- 1637: 	while ($text =~ /$re/g) {
- 1638: 		push @addresses, $&amp;;
- 1639: 	}
- 1640: 	return @addresses;
- 1641: }
- 1642: 
- 1643: # _normalize and _abbreviate are imported from Geo::Coder::Free::Utils.
+ 1612: 		(?:[\w'-]+(?:\s+[\w'-]+){0,3})           # county (up to 4 words)
+ 1613: 		\s*,\s*                                   # COMMA REQUIRED
+ 1614: 		(?:[\w'-]+(?:\s+[\w'-]+){0,2})           # country (up to 3 words)
+ 1615: 		\b
+ 1616: 	/x;
+ 1617: 	while ($text =~ /$re/g) {
+ 1618: 		(my $addr = $&amp;) =~ s/[,\s]+$//;
+ 1619: 		push @addresses, $addr;
+ 1620: 	}
+ 1621: 	return @addresses;
+ 1622: }
+ 1623: 
+ 1624: # Purpose:  Extract Canadian street addresses from free text.
+ 1625: # Entry:    $text - arbitrary string.
+ 1626: # Exit:     List of full address strings matching the Canadian pattern.
+ 1627: sub _find_ca_addresses {
+ 1628: 	my $text = shift;
+ 1629: 	my @addresses;
+ 1630: 	my $re = qr/
+ 1631: 		\b \d{1,5} \s+                                         # house number
+ 1632: 		(?:[A-Za-z0-9]+(?:\s+[A-Za-z0-9]+){0,6}) \s+          # street name: 1-7 words (bounded)
+ 1633: 		(?:Avenue|Ave\.?|Boulevard|Blvd\.?|Road|Rd\.?|Lane|Ln\.?|Drive|Dr\.?|Street|St\.?|Circle|Crescent|Cres\.?)
+ 1634: 		\s*,\s*
+ 1635: 		(?:[A-Za-z]+(?:\s+[A-Za-z]+){0,3}) \s*,\s*            # city: 1-4 words
+ 1636: 		[A-Z]{2} \s*,?\s*
+ 1637: 		(?:[A-Z]\d[A-Z]\s?\d[A-Z]\d)? \b                      # optional postal code
+ 1638: 	/x;
+ 1639: 	while ($text =~ /$re/g) {
+ 1640: 		push @addresses, $&amp;;
+ 1641: 	}
+ 1642: 	return @addresses;
+ 1643: }
  1644: 
- 1645: =head1 GETTING STARTED
+ 1645: # _normalize and _abbreviate are imported from Geo::Coder::Free::Utils.
  1646: 
- 1647: To download, import and set up the local database:
- 1648: before running C&lt;make&gt;, but after running C&lt;perl Makefile.PL&gt;, follow these instructions.
- 1649: 
- 1650: Optionally set C&lt;OPENADDR_HOME&gt; to point to an empty directory and download the data from
- 1651: L&lt;http://results.openaddresses.io&gt; into that directory; and
- 1652: optionally set C&lt;WHOSONFIRST_HOME&gt; to point to an empty directory and download the data using
- 1653: L&lt;https://github.com/nigelhorne/NJH-Snippets/blob/master/bin/wof-clone&gt;.
- 1654: The script C&lt;bin/download_databases&gt; (see below) will do those for you.
- 1655: You do not need to download the MaxMind data - that is downloaded automatically.
- 1656: 
- 1657: You will need to create the database used by C&lt;Geo::Coder::Free&gt;.
+ 1647: =head1 GETTING STARTED
+ 1648: 
+ 1649: To download, import and set up the local database:
+ 1650: before running C&lt;make&gt;, but after running C&lt;perl Makefile.PL&gt;, follow these instructions.
+ 1651: 
+ 1652: Optionally set C&lt;OPENADDR_HOME&gt; to point to an empty directory and download the data from
+ 1653: L&lt;http://results.openaddresses.io&gt; into that directory; and
+ 1654: optionally set C&lt;WHOSONFIRST_HOME&gt; to point to an empty directory and download the data using
+ 1655: L&lt;https://github.com/nigelhorne/NJH-Snippets/blob/master/bin/wof-clone&gt;.
+ 1656: The script C&lt;bin/download_databases&gt; (see below) will do those for you.
+ 1657: You do not need to download the MaxMind data - that is downloaded automatically.
  1658: 
- 1659: Install L&lt;App::csv2sqlite&gt; and L&lt;https://github.com/nigelhorne/NJH-Snippets&gt;.
- 1660: Run C&lt;bin/create_sqlite&gt; - this converts the MaxMind "cities" database from CSV to SQLite.
- 1661: 
- 1662: To use with MariaDB, set C&lt;MARIADB_SERVER="$hostname;$port"&gt; and
- 1663: C&lt;MARIADB_USER="$user;$password"&gt; (TODO: username/password should be asked for interactively).
- 1664: The code will use a database called C&lt;geo_code_free&gt;, which will be dropped and recreated if it exists.
- 1665: C&lt;$user&gt; needs only DROP, CREATE, SELECT, INSERT, and INDEX privileges on that database.
- 1666: 
- 1667: The following optional steps download and install large databases.
- 1668: This will take a long time and use a lot of disc space.
- 1669: 
- 1670: =over 4
+ 1659: You will need to create the database used by C&lt;Geo::Coder::Free&gt;.
+ 1660: 
+ 1661: Install L&lt;App::csv2sqlite&gt; and L&lt;https://github.com/nigelhorne/NJH-Snippets&gt;.
+ 1662: Run C&lt;bin/create_sqlite&gt; - this converts the MaxMind "cities" database from CSV to SQLite.
+ 1663: 
+ 1664: To use with MariaDB, set C&lt;MARIADB_SERVER="$hostname;$port"&gt; and
+ 1665: C&lt;MARIADB_USER="$user;$password"&gt; (TODO: username/password should be asked for interactively).
+ 1666: The code will use a database called C&lt;geo_code_free&gt;, which will be dropped and recreated if it exists.
+ 1667: C&lt;$user&gt; needs only DROP, CREATE, SELECT, INSERT, and INDEX privileges on that database.
+ 1668: 
+ 1669: The following optional steps download and install large databases.
+ 1670: This will take a long time and use a lot of disc space.
  1671: 
- 1672: =item 1
+ 1672: =over 4
  1673: 
- 1674: C&lt;mkdir $WHOSONFIRST_HOME; cd $WHOSONFIRST_HOME&gt; then run C&lt;wof-clone&gt; from NJH-Snippets.
+ 1674: =item 1
  1675: 
- 1676: This can take a long time because it contains many nested directories, which filesystem drivers
- 1677: can be slow to navigate (particularly on EXT4 and ZFS).
- 1678: 
- 1679: =item 2
+ 1676: C&lt;mkdir $WHOSONFIRST_HOME; cd $WHOSONFIRST_HOME&gt; then run C&lt;wof-clone&gt; from NJH-Snippets.
+ 1677: 
+ 1678: This can take a long time because it contains many nested directories, which filesystem drivers
+ 1679: can be slow to navigate (particularly on EXT4 and ZFS).
  1680: 
- 1681: Install L&lt;https://github.com/dr5hn/countries-states-cities-database.git&gt; into C&lt;$DR5HN_HOME&gt;.
- 1682: This data covers cities only, so it is not used when C&lt;OSM_HOME&gt; is set (OSM is far more
- 1683: comprehensive).  Only Australia, Canada, and the US are imported, as the UK data is difficult
- 1684: to parse.
- 1685: 
- 1686: =item 3
+ 1681: =item 2
+ 1682: 
+ 1683: Install L&lt;https://github.com/dr5hn/countries-states-cities-database.git&gt; into C&lt;$DR5HN_HOME&gt;.
+ 1684: This data covers cities only, so it is not used when C&lt;OSM_HOME&gt; is set (OSM is far more
+ 1685: comprehensive).  Only Australia, Canada, and the US are imported, as the UK data is difficult
+ 1686: to parse.
  1687: 
- 1688: Run C&lt;bin/download_databases&gt; - this downloads the Who's On First, OpenAddr, OpenStreetMap,
- 1689: and dr5hn databases.
- 1690: OpenStreetMap now uses PBF files, so you will need C&lt;apt install osmium-tool&gt; first.
- 1691: Check the values of C&lt;OSM_HOME&gt;, C&lt;OPENADDR_HOME&gt;, C&lt;DR5HN_HOME&gt; and C&lt;WHOSONFIRST_HOME&gt;
- 1692: within that script and adjust them for your setup.
- 1693: The C&lt;Makefile.PL&gt; file downloads the MaxMind database automatically, as it is not optional.
- 1694: 
- 1695: =item 4
+ 1688: =item 3
+ 1689: 
+ 1690: Run C&lt;bin/download_databases&gt; - this downloads the Who's On First, OpenAddr, OpenStreetMap,
+ 1691: and dr5hn databases.
+ 1692: OpenStreetMap now uses PBF files, so you will need C&lt;apt install osmium-tool&gt; first.
+ 1693: Check the values of C&lt;OSM_HOME&gt;, C&lt;OPENADDR_HOME&gt;, C&lt;DR5HN_HOME&gt; and C&lt;WHOSONFIRST_HOME&gt;
+ 1694: within that script and adjust them for your setup.
+ 1695: The C&lt;Makefile.PL&gt; file downloads the MaxMind database automatically, as it is not optional.
  1696: 
- 1697: Run C&lt;bin/create_db&gt; - this creates the database used by C&lt;Geo::Coder::Free&gt; from the data you
- 1698: have just downloaded.
- 1699: The database is called C&lt;openaddr.sql&gt; for historical reasons (before Who's On First was added);
- 1700: it actually contains data from all sources above.
- 1701: 
- 1702: =back
+ 1697: =item 4
+ 1698: 
+ 1699: Run C&lt;bin/create_db&gt; - this creates the database used by C&lt;Geo::Coder::Free&gt; from the data you
+ 1700: have just downloaded.
+ 1701: The database is called C&lt;openaddr.sql&gt; for historical reasons (before Who's On First was added);
+ 1702: it actually contains data from all sources above.
  1703: 
- 1704: Now you are ready to run C&lt;make&gt;.
- 1705: See the comment at the start of C&lt;createdatabase.PL&gt; for further details.
- 1706: 
- 1707: =head1 MORE INFORMATION
+ 1704: =back
+ 1705: 
+ 1706: Now you are ready to run C&lt;make&gt;.
+ 1707: See the comment at the start of C&lt;createdatabase.PL&gt; for further details.
  1708: 
- 1709: I have written several Perl genealogy programs including
- 1710: L&lt;gedcom|https://github.com/nigelhorne/gedcom&gt; and
- 1711: L&lt;ged2site|https://github.com/nigelhorne/ged2site&gt;.
- 1712: One of the things these do is check the validity of a family tree, including verifying place-names.
- 1713: Of course places do change names and spelling becomes more consistent over the years, but the vast
- 1714: majority remain the same - enough to make computerised verification worthwhile.
- 1715: 
- 1716: =head1 BUGS
+ 1709: =head1 MORE INFORMATION
+ 1710: 
+ 1711: I have written several Perl genealogy programs including
+ 1712: L&lt;gedcom|https://github.com/nigelhorne/gedcom&gt; and
+ 1713: L&lt;ged2site|https://github.com/nigelhorne/ged2site&gt;.
+ 1714: One of the things these do is check the validity of a family tree, including verifying place-names.
+ 1715: Of course places do change names and spelling becomes more consistent over the years, but the vast
+ 1716: majority remain the same - enough to make computerised verification worthwhile.
  1717: 
- 1718: Some lookups fail.  Please file a bug report at
- 1719: L&lt;https://rt.cpan.org/NoAuth/Bugs.html?Dist=Geo-Coder-Free&gt;.
- 1720: 
- 1721: The MaxMind data contains cities only.
- 1722: The OpenAddresses data does not cover the whole globe.
- 1723: C&lt;London, England&gt; cannot be parsed yet.
- 1724: 
- 1725: =head1 SEE ALSO
+ 1718: =head1 BUGS
+ 1719: 
+ 1720: Some lookups fail.  Please file a bug report at
+ 1721: L&lt;https://rt.cpan.org/NoAuth/Bugs.html?Dist=Geo-Coder-Free&gt;.
+ 1722: 
+ 1723: The MaxMind data contains cities only.
+ 1724: The OpenAddresses data does not cover the whole globe.
+ 1725: C&lt;London, England&gt; cannot be parsed yet.
  1726: 
- 1727: =over 4
+ 1727: =head1 SEE ALSO
  1728: 
- 1729: =item * L&lt;Configure an Object at Runtime|Object::Configure&gt;
+ 1729: =over 4
  1730: 
- 1731: =item * L&lt;Test Dashboard|https://nigelhorne.github.io/Geo-Coder-Free/coverage/&gt;
+ 1731: =item * L&lt;Configure an Object at Runtime|Object::Configure&gt;
  1732: 
- 1733: =back
+ 1733: =item * L&lt;Test Dashboard|https://nigelhorne.github.io/Geo-Coder-Free/coverage/&gt;
  1734: 
- 1735: L&lt;Geo::Coder::Free::Local&gt;, L&lt;Geo::Coder::Free::MaxMind&gt;,
- 1736: L&lt;Geo::Coder::Free::OpenAddresses&gt;,
- 1737: L&lt;https://openaddresses.io/&gt;, L&lt;https://www.maxmind.com/&gt;,
- 1738: L&lt;https://www.geonames.org/&gt;, L&lt;https://www.whosonfirst.org/&gt;.
- 1739: 
- 1740: =head1 AUTHOR
+ 1735: =back
+ 1736: 
+ 1737: L&lt;Geo::Coder::Free::Local&gt;, L&lt;Geo::Coder::Free::MaxMind&gt;,
+ 1738: L&lt;Geo::Coder::Free::OpenAddresses&gt;,
+ 1739: L&lt;https://openaddresses.io/&gt;, L&lt;https://www.maxmind.com/&gt;,
+ 1740: L&lt;https://www.geonames.org/&gt;, L&lt;https://www.whosonfirst.org/&gt;.
  1741: 
- 1742: Nigel Horne C&lt;&lt; &lt;njh@nigelhorne.com&gt; &gt;&gt;
+ 1742: =head1 AUTHOR
  1743: 
- 1744: =head1 FORMAL SPECIFICATION
+ 1744: Nigel Horne C&lt;&lt; &lt;njh@nigelhorne.com&gt; &gt;&gt;
  1745: 
- 1746: =head2 new
+ 1746: =head1 FORMAL SPECIFICATION
  1747: 
- 1748:     GeoCoderFreeState ::= ⟨⟨ maxmind     : MaxMind_Geocoder;
- 1749:                               openaddr    : OpenAddr_Geocoder | undef;
- 1750:                               alternatives: Map[STRING → STRING];
- 1751:                               cache       : Cache | undef ⟩⟩
- 1752: 
- 1753:     OpenAddrState ::= ⟨⟨ openaddr  : PATH;
- 1754:                           cache     : Cache | undef;
- 1755:                           libpostal : BOOLEAN ⟩⟩
- 1756: 
- 1757:     Init : Params → GeoCoderFreeState
- 1758:     ∀ p : Params •
- 1759:       let oa_path == p.openaddr ∨ env.OPENADDR_HOME •
- 1760:       GeoCoderFreeState.openaddr = if oa_path ≠ ∅
- 1761:                                    then OpenAddresses(oa_path, p.cache, p.libpostal)
- 1762:                                    else undef fi
- 1763:       ∧ (oa_path ≠ ∅ ⟹ GeoCoderFreeState.openaddr.libpostal =
- 1764:                           if p.libpostal = undef then true else p.libpostal fi)
- 1765: 
- 1766:     -- libpostal = false: Geo::libpostal is never loaded or called
- 1767:     ∀ s : OpenAddrState • ¬ s.libpostal ⟹ Geo::libpostal ∉ loaded_by(s.geocode)
- 1768: 
- 1769: =head2 valid_location
+ 1748: =head2 new
+ 1749: 
+ 1750:     GeoCoderFreeState ::= ⟨⟨ maxmind     : MaxMind_Geocoder;
+ 1751:                               openaddr    : OpenAddr_Geocoder | undef;
+ 1752:                               alternatives: Map[STRING → STRING];
+ 1753:                               cache       : Cache | undef ⟩⟩
+ 1754: 
+ 1755:     OpenAddrState ::= ⟨⟨ openaddr  : PATH;
+ 1756:                           cache     : Cache | undef;
+ 1757:                           libpostal : BOOLEAN ⟩⟩
+ 1758: 
+ 1759:     Init : Params → GeoCoderFreeState
+ 1760:     ∀ p : Params •
+ 1761:       let oa_path == p.openaddr ∨ env.OPENADDR_HOME •
+ 1762:       GeoCoderFreeState.openaddr = if oa_path ≠ ∅
+ 1763:                                    then OpenAddresses(oa_path, p.cache, p.libpostal)
+ 1764:                                    else undef fi
+ 1765:       ∧ (oa_path ≠ ∅ ⟹ GeoCoderFreeState.openaddr.libpostal =
+ 1766:                           if p.libpostal = undef then true else p.libpostal fi)
+ 1767: 
+ 1768:     -- libpostal = false: Geo::libpostal is never loaded or called
+ 1769:     ∀ s : OpenAddrState • ¬ s.libpostal ⟹ Geo::libpostal ∉ loaded_by(s.geocode)
  1770: 
- 1771:     ValidLocation : Any → BOOLEAN
- 1772:     ∀ x : Any •
- 1773:       ValidLocation(x) = (x ≠ ∅ ∧ ¬ ref(x) ∧ x ≠ "" ∧ x ∋ non-digit)
- 1774: 
- 1775: =head2 geocode
+ 1771: =head2 valid_location
+ 1772: 
+ 1773:     ValidLocation : Any → BOOLEAN
+ 1774:     ∀ x : Any •
+ 1775:       ValidLocation(x) = (x ≠ ∅ ∧ ¬ ref(x) ∧ x ≠ "" ∧ x ∋ non-digit)
  1776: 
- 1777:     ErrorMode ::= "croak" | "undef"
+ 1777: =head2 geocode
  1778: 
- 1779:     Geocode : Address × Region? × ErrorMode? → Point?
- 1780:     ∀ addr : Address; r : Region?; e : ErrorMode? •
- 1781:       let mode == e ∨ "croak" •
- 1782:       let backends == (openaddr ≠ undef ⟹ [OpenAddresses, Local, MaxMind])
- 1783:                     ∧ (openaddr = undef ⟹ [MaxMind]) •
- 1784:       addr = "" ⟹ result = ∅
- 1785:       ∧ addr ≠ "" ∧ ¬ ValidLocation(addr) ⟹ (mode = "undef" ⟹ result = ∅ | mode = "croak" ⟹ ⊥)
- 1786:       ∧ ValidLocation(addr) ⟹
- 1787:       result = first { defined } map { b.geocode(addr, r) } backends
- 1788:       -- with OpenAddresses, addr rewritten by the alternatives map is tried before MaxMind
- 1789: 
- 1790: =head2 geocode (scantext)
+ 1779:     ErrorMode ::= "croak" | "undef"
+ 1780: 
+ 1781:     Geocode : Address × Region? × ErrorMode? → Point?
+ 1782:     ∀ addr : Address; r : Region?; e : ErrorMode? •
+ 1783:       let mode == e ∨ "croak" •
+ 1784:       let backends == (openaddr ≠ undef ⟹ [OpenAddresses, Local, MaxMind])
+ 1785:                     ∧ (openaddr = undef ⟹ [MaxMind]) •
+ 1786:       addr = "" ⟹ result = ∅
+ 1787:       ∧ addr ≠ "" ∧ ¬ ValidLocation(addr) ⟹ (mode = "undef" ⟹ result = ∅ | mode = "croak" ⟹ ⊥)
+ 1788:       ∧ ValidLocation(addr) ⟹
+ 1789:       result = first { defined } map { b.geocode(addr, r) } backends
+ 1790:       -- with OpenAddresses, addr rewritten by the alternatives map is tried before MaxMind
  1791: 
- 1792:     Scantext : TEXT × Region? × ignore_words? → seq Point
- 1793:     ∀ t : TEXT; r : Region?; w : ignore_words? •
- 1794:       openaddr = undef ⟹ result = ∅
- 1795:       ∧ (t, r, w) ∈ misses ⟹ result = ∅
- 1796:       ∧ result = first { non-empty } of
- 1797:           direct(t), triplets(t, r, w), duplets(t, r, w), pattern(t, r), regional(t, r)
- 1798:       ∧ result = ∅ ⟹ misses' = misses ∪ { (t, r, w) }
- 1799: 
- 1800: =head2 geocode_many
+ 1792: =head2 geocode (scantext)
+ 1793: 
+ 1794:     Scantext : TEXT × Region? × ignore_words? → seq Point
+ 1795:     ∀ t : TEXT; r : Region?; w : ignore_words? •
+ 1796:       openaddr = undef ⟹ result = ∅
+ 1797:       ∧ (t, r, w) ∈ misses ⟹ result = ∅
+ 1798:       ∧ result = first { non-empty } of
+ 1799:           direct(t), triplets(t, r, w), duplets(t, r, w), pattern(t, r), regional(t, r)
+ 1800:       ∧ result = ∅ ⟹ misses' = misses ∪ { (t, r, w) }
  1801: 
- 1802:     GeocodeMany : seq Address × Region? × ErrorMode? → Batch
- 1803:     ∀ vs : seq Address •
- 1804:       let ds == distinct(vs) •
- 1805:       ds ∩ RESERVED ≠ ∅ ⟹ ⊥
- 1806:       ∧ Batch.resolved + Batch.unresolved = # ds
- 1807:       ∧ Batch.lookups ≤ # ds
- 1808:       ∧ ∀ d ∈ ds • Batch[d] = Geocode(d, r, e)
- 1809: 
- 1810: =head2 reverse_geocode
+ 1802: =head2 geocode_many
+ 1803: 
+ 1804:     GeocodeMany : seq Address × Region? × ErrorMode? → Batch
+ 1805:     ∀ vs : seq Address •
+ 1806:       let ds == distinct(vs) •
+ 1807:       ds ∩ RESERVED ≠ ∅ ⟹ ⊥
+ 1808:       ∧ Batch.resolved + Batch.unresolved = # ds
+ 1809:       ∧ Batch.lookups ≤ # ds
+ 1810:       ∧ ∀ d ∈ ds • Batch[d] = Geocode(d, r, e)
  1811: 
- 1812:     ReverseGeocode : LatLng? → Location?
- 1813:     openaddr ≠ undef ⟹ ⊥
- 1814:     ∧ latlng ≠ ∅ ⟹ result = MaxMind.reverse_geocode(latlng)
- 1815:     ∧ latlng = ∅ ⟹ ⊥
- 1816: 
- 1817: =head2 clear_miss_cache
+ 1812: =head2 reverse_geocode
+ 1813: 
+ 1814:     ReverseGeocode : LatLng? → Location?
+ 1815:     openaddr ≠ undef ⟹ ⊥
+ 1816:     ∧ latlng ≠ ∅ ⟹ result = MaxMind.reverse_geocode(latlng)
+ 1817:     ∧ latlng = ∅ ⟹ ⊥
  1818: 
- 1819:     ClearMissCache : Scope? → BOOLEAN
- 1820:     scope = ∅ ⟹ misses' = ∅
- 1821:     ∧ scope ≠ ∅ ⟹ misses' = { m ∈ misses | scope(m) not within scope }
- 1822: 
- 1823: =head2 provenance
+ 1819: =head2 clear_miss_cache
+ 1820: 
+ 1821:     ClearMissCache : Scope? → BOOLEAN
+ 1822:     scope = ∅ ⟹ misses' = ∅
+ 1823:     ∧ scope ≠ ∅ ⟹ misses' = { m ∈ misses | scope(m) not within scope }
  1824: 
- 1825:     Provenance : Point? → (DISTRIBUTION?, BACKEND?, CONFIDENCE?, ACCURACY?)
- 1826:     ∀ p : Point? •
- 1827:       Provenance(p) = if p ≠ ∅ ∧ is_a_result(p)
- 1828:                       then ⟨⟨ p.geocoder,
- 1829:                               strip("Geo::Coder::Free::", p.database),
- 1830:                               p.confidence,
- 1831:                               p.accuracy ⟩⟩
- 1832:                       else ∅ fi
- 1833: 
- 1834: =head1 LICENSE AND COPYRIGHT
+ 1825: =head2 provenance
+ 1826: 
+ 1827:     Provenance : Point? → (DISTRIBUTION?, BACKEND?, CONFIDENCE?, ACCURACY?)
+ 1828:     ∀ p : Point? •
+ 1829:       Provenance(p) = if p ≠ ∅ ∧ is_a_result(p)
+ 1830:                       then ⟨⟨ p.geocoder,
+ 1831:                               strip("Geo::Coder::Free::", p.database),
+ 1832:                               p.confidence,
+ 1833:                               p.accuracy ⟩⟩
+ 1834:                       else ∅ fi
  1835: 
- 1836: Copyright 2017-2026 Nigel Horne.  Licensed under GPL2 for personal use.
+ 1836: =head1 LICENSE AND COPYRIGHT
  1837: 
- 1838: This product uses GeoLite2 data created by MaxMind,
- 1839: available from L&lt;https://www.maxmind.com/&gt;.
- 1840: 
- 1841: =cut
+ 1838: Copyright 2017-2026 Nigel Horne.  Licensed under GPL2 for personal use.
+ 1839: 
+ 1840: This product uses GeoLite2 data created by MaxMind,
+ 1841: available from L&lt;https://www.maxmind.com/&gt;.
  1842: 
- 1843: 1;
+ 1843: =cut
  1844: 
- 1845: # Common mappings for looser lookups, one "from = to" per line; lines starting
- 1846: # with # are ignored.  They are tried only after every backend has missed, so
- 1847: # "Tyne and Wear" is a last try under the county GeoNames uses, not a claim
- 1848: # that all of Tyne and Wear is in North Tyneside.  A future version should load
- 1849: # these from an external, user-editable config file.  See also Local.pm's
- 1850: # %alternatives.
- 1851: __DATA__
- 1852: St Lawrence, Thanet, Kent = Ramsgate, Kent
- 1853: St Peters, Thanet, Kent = Broadstairs, Kent
- 1854: Minster, Thanet, Kent = Ramsgate, Kent
- 1855: Tyne and Wear = Borough of North Tyneside
+ 1845: 1;
+ 1846: 
+ 1847: # Common mappings for looser lookups, one "from = to" per line; lines starting
+ 1848: # with # are ignored.  They are tried only after every backend has missed, so
+ 1849: # "Tyne and Wear" is a last try under the county GeoNames uses, not a claim
+ 1850: # that all of Tyne and Wear is in North Tyneside.  A future version should load
+ 1851: # these from an external, user-editable config file.  See also Local.pm's
+ 1852: # %alternatives.
+ 1853: __DATA__
+ 1854: St Lawrence, Thanet, Kent = Ramsgate, Kent
+ 1855: St Peters, Thanet, Kent = Broadstairs, Kent
+ 1856: Minster, Thanet, Kent = Ramsgate, Kent
+ 1857: Tyne and Wear = Borough of North Tyneside
 </pre>
 
 <script>
