@@ -111,7 +111,7 @@ jobs:
             perl Makefile.PL && make install
           else
             echo "Install ATG"
-            cpanm -iqn App::Test::Generator@0.56
+            cpanm -iqn App::Test::Generator@0.54
           fi
 
       - name: Generate dashboard
