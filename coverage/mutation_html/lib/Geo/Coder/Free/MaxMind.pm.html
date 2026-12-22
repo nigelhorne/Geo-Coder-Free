@@ -938,7 +938,7 @@ is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
 <span class="">  476: 				$county = $twoletterstate;
 </span><span class="">  477: 			}
 </span><span class="">  478: 		}
-</span><span class="survived-3 tooltip" data-tooltip="Boundary mutation survived. Add tests around edge values (e.g. min, max, off-by-one). Mutation survived. Add targeted tests to validate this branch.">  479: 		if($state &amp;&amp; (length($state) &gt; 2)) {
+</span><span class="survived-3 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch. Boundary mutation survived. Add tests around edge values (e.g. min, max, off-by-one).">  479: 		if($state &amp;&amp; (length($state) &gt; 2)) {
 </span>
 					<details class="mutant-details">
 					<summary>Mutants (Total: 4, Killed: 0, Survived: 4)</summary>
@@ -1159,7 +1159,7 @@ is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
 </span><span class="">  552: 		# admin[12].db columns are labelled [&#39;concatenated_codes&#39;, &#39;name&#39;, &#39;asciiname&#39;, &#39;geonameId&#39;]
 </span><span class="">  553: 		$self-&gt;_read();
 </span><span class="">  554: 		@admin2s = $self-&gt;{&#39;admin2&#39;}-&gt;selectall_hash(asciiname =&gt; $location);
-</span><span class="survived-2 tooltip" data-tooltip="Boundary mutation survived. Add tests around edge values (e.g. min, max, off-by-one). Mutation survived. Add targeted tests to validate this branch.">  555: 		if((scalar(@admin2s) == 0) &amp;&amp; ($country =~ /^(Canada|United States|USA|US)$/) &amp;&amp; ($location !~ /\sCounty/i)) {
+</span><span class="survived-2 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch. Boundary mutation survived. Add tests around edge values (e.g. min, max, off-by-one).">  555: 		if((scalar(@admin2s) == 0) &amp;&amp; ($country =~ /^(Canada|United States|USA|US)$/) &amp;&amp; ($location !~ /\sCounty/i)) {
 </span>
 					<details class="mutant-details">
 					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
@@ -1218,7 +1218,7 @@ is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
 				<li><b>COND_INV_580_5: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
 </li></ul></details>
 <span class="">  581: 					$region = $admin1-&gt;{&#39;concatenated_codes&#39;};
-</span><span class="survived-2 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch. Boundary mutation survived. Add tests around edge values (e.g. min, max, off-by-one).">  582: 					if(scalar(@admin1s) == 1) {
+</span><span class="survived-2 tooltip" data-tooltip="Boundary mutation survived. Add tests around edge values (e.g. min, max, off-by-one). Mutation survived. Add targeted tests to validate this branch.">  582: 					if(scalar(@admin1s) == 1) {
 </span>
 					<details class="mutant-details">
 					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
