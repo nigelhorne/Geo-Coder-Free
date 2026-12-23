@@ -1159,7 +1159,7 @@ is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
 </span><span class="">  552: 		# admin[12].db columns are labelled [&#39;concatenated_codes&#39;, &#39;name&#39;, &#39;asciiname&#39;, &#39;geonameId&#39;]
 </span><span class="">  553: 		$self-&gt;_read();
 </span><span class="">  554: 		@admin2s = $self-&gt;{&#39;admin2&#39;}-&gt;selectall_hash(asciiname =&gt; $location);
-</span><span class="survived-2 tooltip" data-tooltip="Boundary mutation survived. Add tests around edge values (e.g. min, max, off-by-one). Mutation survived. Add targeted tests to validate this branch.">  555: 		if((scalar(@admin2s) == 0) &amp;&amp; ($country =~ /^(Canada|United States|USA|US)$/) &amp;&amp; ($location !~ /\sCounty/i)) {
+</span><span class="survived-2 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch. Boundary mutation survived. Add tests around edge values (e.g. min, max, off-by-one).">  555: 		if((scalar(@admin2s) == 0) &amp;&amp; ($country =~ /^(Canada|United States|USA|US)$/) &amp;&amp; ($location !~ /\sCounty/i)) {
 </span>
 					<details class="mutant-details">
 					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
@@ -1218,7 +1218,7 @@ is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
 				<li><b>COND_INV_580_5: Invert condition if to unless</b><br>MEDIUM: Add tests asserting both true and false outcomes
 </li></ul></details>
 <span class="">  581: 					$region = $admin1-&gt;{&#39;concatenated_codes&#39;};
-</span><span class="survived-2 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch. Boundary mutation survived. Add tests around edge values (e.g. min, max, off-by-one).">  582: 					if(scalar(@admin1s) == 1) {
+</span><span class="survived-2 tooltip" data-tooltip="Boundary mutation survived. Add tests around edge values (e.g. min, max, off-by-one). Mutation survived. Add targeted tests to validate this branch.">  582: 					if(scalar(@admin1s) == 1) {
 </span>
 					<details class="mutant-details">
 					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
@@ -1291,7 +1291,7 @@ is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
 </span><span class="">  614: 		}
 </span><span class="">  615: 		# If there&#39;s more than one match, don&#39;t cache as we don&#39;t
 </span><span class="">  616: 		# know which one will be matched later
-</span><span class="survived-2 tooltip" data-tooltip="Boundary mutation survived. Add tests around edge values (e.g. min, max, off-by-one). Mutation survived. Add targeted tests to validate this branch.">  617: 		if(scalar(@admin2s) == 1) {
+</span><span class="survived-2 tooltip" data-tooltip="Mutation survived. Add targeted tests to validate this branch. Boundary mutation survived. Add tests around edge values (e.g. min, max, off-by-one).">  617: 		if(scalar(@admin2s) == 1) {
 </span>
 					<details class="mutant-details">
 					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
@@ -1626,7 +1626,7 @@ is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
 </span><span class="">  871: 	);
 </span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  872: 	if($rc) {
 </span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="">  873: 		$self-&gt;_prepare($rc);
-</span><span class="survived-2 tooltip" data-tooltip="Boolean logic mutation survived. Add tests covering both true and false paths. Return value mutation survived. Add tests asserting exact return values.">  874: 		return Geo::Location::Point-&gt;new($rc)-&gt;as_string();
+</span><span class="survived-2 tooltip" data-tooltip="Return value mutation survived. Add tests asserting exact return values. Boolean logic mutation survived. Add tests covering both true and false paths.">  874: 		return Geo::Location::Point-&gt;new($rc)-&gt;as_string();
 </span>
 					<details class="mutant-details">
 					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
