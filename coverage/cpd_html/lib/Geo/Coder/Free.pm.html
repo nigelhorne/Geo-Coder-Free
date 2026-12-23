@@ -290,7 +290,7 @@ a.intra-dot:hover { color: #7700bb; }
 <body>
 <button class="toggle" onclick="toggleTheme()">🌙 Toggle Theme</button>
 <div class="nav"><a href="../../../../index.html">&uarr; Dashboard</a> &nbsp; <a href="Free/Local.pm.html">lib/Geo/Coder/Free/Local.pm</a> &rarr; &nbsp; &nbsp;
-<a href="https://github.com/nigelhorne/Geo-Coder-Free/blob/841b619cbabf5901d21d730a18615ecf91f7e3a6/lib/Geo/Coder/Free.pm" target="_blank">View on GitHub &#128269;</a></div>
+<a href="https://github.com/nigelhorne/Geo-Coder-Free/blob/5b3184c7321b691722a15fc3086cf0915eedd002/lib/Geo/Coder/Free.pm" target="_blank">View on GitHub &#128269;</a></div>
 <h1>lib/Geo/Coder/Free.pm &mdash; Duplicate Code Regions</h1>
 <div class="legend cpd-legend">
   <span class="cpd-dot">&#9670;</span> Amber lines duplicate code in another file &mdash; hover for location.<br>
@@ -2135,26 +2135,30 @@ a.intra-dot:hover { color: #7700bb; }
  1847: 
  1848: =head1 LICENSE AND COPYRIGHT
  1849: 
- 1850: Copyright 2017-2026 Nigel Horne.  Licensed under GPL2 for personal use.
+ 1850: Copyright 2017-2026 Nigel Horne.
  1851: 
- 1852: This product uses GeoLite2 data created by MaxMind,
- 1853: available from L&lt;https://www.maxmind.com/&gt;.
- 1854: 
- 1855: =cut
- 1856: 
- 1857: 1;
+ 1852: Usage is subject to the GPL2 licence terms.
+ 1853: If you use it,
+ 1854: please let me know.
+ 1855: 
+ 1856: This product uses GeoLite2 data created by MaxMind,
+ 1857: available from L&lt;https://www.maxmind.com/&gt;.
  1858: 
- 1859: # Common mappings for looser lookups, one "from = to" per line; lines starting
- 1860: # with # are ignored.  They are tried only after every backend has missed, so
- 1861: # "Tyne and Wear" is a last try under the county GeoNames uses, not a claim
- 1862: # that all of Tyne and Wear is in North Tyneside.  A future version should load
- 1863: # these from an external, user-editable config file.  See also Local.pm's
- 1864: # %alternatives.
- 1865: __DATA__
- 1866: St Lawrence, Thanet, Kent = Ramsgate, Kent
- 1867: St Peters, Thanet, Kent = Broadstairs, Kent
- 1868: Minster, Thanet, Kent = Ramsgate, Kent
- 1869: Tyne and Wear = Borough of North Tyneside
+ 1859: =cut
+ 1860: 
+ 1861: 1;
+ 1862: 
+ 1863: # Common mappings for looser lookups, one "from = to" per line; lines starting
+ 1864: # with # are ignored.  They are tried only after every backend has missed, so
+ 1865: # "Tyne and Wear" is a last try under the county GeoNames uses, not a claim
+ 1866: # that all of Tyne and Wear is in North Tyneside.  A future version should load
+ 1867: # these from an external, user-editable config file.  See also Local.pm's
+ 1868: # %alternatives.
+ 1869: __DATA__
+ 1870: St Lawrence, Thanet, Kent = Ramsgate, Kent
+ 1871: St Peters, Thanet, Kent = Broadstairs, Kent
+ 1872: Minster, Thanet, Kent = Ramsgate, Kent
+ 1873: Tyne and Wear = Borough of North Tyneside
 </pre>
 
 <script>
