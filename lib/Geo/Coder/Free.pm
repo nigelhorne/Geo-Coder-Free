@@ -1847,7 +1847,11 @@ Nigel Horne C<< <njh@nigelhorne.com> >>
 
 =head1 LICENSE AND COPYRIGHT
 
-Copyright 2017-2026 Nigel Horne.  Licensed under GPL2 for personal use.
+Copyright 2017-2026 Nigel Horne.
+
+Usage is subject to the GPL2 licence terms.
+If you use it,
+please let me know.
 
 This product uses GeoLite2 data created by MaxMind,
 available from L<https://www.maxmind.com/>.

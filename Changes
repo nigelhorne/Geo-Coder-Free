@@ -1,6 +1,6 @@
 Revision history for Geo-Coder-Free
 
-0.53
+0.53	Wed Dec 23 08:10:33 AM EST 2026
 	[ Incompatible changes ]
 	- The website now runs on Web::VWF (an optional prerequisite, in the website feature):
 	  cgi-bin/page.fcgi is a stub, the pages are in display/ and the templates under
