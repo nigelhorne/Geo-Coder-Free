@@ -484,6 +484,7 @@ WriteMakefile(
 				recommends => {
 					'Geo::Address::Parser' => 0,
 					'Geo::libpostal' => 0,
+					'Test::Log::Abstraction' => 0,	# bin/address_lookup -d
 				},
 			},
 		},

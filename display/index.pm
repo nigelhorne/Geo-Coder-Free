@@ -6,11 +6,11 @@ use autodie qw(:all);
 
 =head1 VERSION
 
-Version 0.52
+Version 0.53
 
 =cut
 
-our $VERSION = '0.52';
+our $VERSION = '0.53';
 
 # Display the index page
 

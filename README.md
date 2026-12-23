@@ -4,7 +4,7 @@ Geo::Coder::Free - Geocoding using free, locally-hosted databases
 
 ## Version
 
-Version 0.52
+Version 0.53
 
 ## Synopsis
 
@@ -52,7 +52,7 @@ cgi-bin/page.fcgi page=query q=1600+Pennsylvania+Avenue+NW+Washington+DC+USA
 ```
 
 The sample website runs on [Web::VWF](https://metacpan.org/pod/Web::VWF) (install it for the `website` feature); the pages are in `display/`.
-When it returns, you will be able to test it with:
+You can test it with:
 
 ```
 curl 'https://geocode.nigelhorne.com/cgi-bin/page.fcgi?page=query&q=1600+Pennsylvania+Avenue+NW+Washington+DC+USA'

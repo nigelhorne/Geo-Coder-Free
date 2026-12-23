@@ -128,11 +128,11 @@ Geo::Coder::Free - Geocoding using free, locally-hosted databases
 
 =head1 VERSION
 
-Version 0.52
+Version 0.53
 
 =cut
 
-our $VERSION = '0.52';
+our $VERSION = '0.53';
 
 =encoding utf-8
 
@@ -187,8 +187,9 @@ The C<cgi-bin> directory contains a simple DIY geo-coding website:
 
     cgi-bin/page.fcgi page=query q=1600+Pennsylvania+Avenue+NW+Washington+DC+USA
 
-The sample website is currently down while a new host is sought.
-When it returns, you will be able to test it with:
+The sample website runs on L<Web::VWF> (install it for the C<website> feature);
+the pages are in C<display/>.
+You can test it with:
 
     curl 'https://geocode.nigelhorne.com/cgi-bin/page.fcgi?page=query&q=1600+Pennsylvania+Avenue+NW+Washington+DC+USA'
 
@@ -591,6 +592,7 @@ The domain of each parameter:
 =item * C<location> - a string with a non-digit in it, from one character up; no
 maximum length applies.  It reaches the backends unchanged, whatever its
 characters.  C<''> finds nothing and is not an error; C<undef> counts as absent.
+A location made only of separators, such as C<,,,>, is a miss, not an error.
 A string only of digits, or a reference, croaks C<invalid location to geocode()>.
 
 =item * C<scantext> - the same partitions as C<location>, with the message
@@ -599,6 +601,9 @@ finds nothing.
 
 =item * C<location> and C<scantext> together - both are checked.  With
 OpenAddresses the scantext is searched, and without it the location is.
+
+In scalar context a scantext lookup returns the first point found, or C<undef>,
+never a count.  In list context it returns every point found.
 
 =item * C<region> - any string; nothing is refused.  C<CA>, C<AU> and C<IE> are
 appended to a scantext candidate by name, in either case.  Any other two letters
@@ -1714,6 +1719,13 @@ L<ged2site|https://github.com/nigelhorne/ged2site>.
 One of the things these do is check the validity of a family tree, including verifying place-names.
 Of course places do change names and spelling becomes more consistent over the years, but the vast
 majority remain the same - enough to make computerised verification worthwhile.
+
+=head1 CHANGES FROM EARLIER RELEASES
+
+Release 0.53 removed C<Geo::Coder::Free::Display> (and its C<index>,
+C<meta_data> and C<query> pages), C<Geo::Coder::Free::Allow> and
+C<Geo::Coder::Free::Config>.  The website now runs on L<Web::VWF>; see
+C<cgi-bin/page.fcgi> and C<display/>.
 
 =head1 BUGS
 

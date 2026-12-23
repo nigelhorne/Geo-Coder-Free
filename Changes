@@ -8,6 +8,9 @@ Revision history for Geo-Coder-Free
 	- Removed Geo::Coder::Free::Display, ::Display::index, ::Display::meta_data,
 	  ::Display::query, ::Allow and ::Config; use Web::VWF instead
 	[ Bug Fixes ]
+	- address_lookup -d no longer dies when Test::Log::Abstraction isn't installed
+	- bin/testcgibin and t/bin.t drive the Web::VWF pages as CGI requests (the old
+	  ones tested the removed Display/Allow/Config code)
 	- Several patterns in OpenAddresses and Local took quadratic time on long runs
 	  of spaces or commas, over 10 seconds for a 32KB location
 	- A location with nothing between its commas, such as ",,,", croaked from

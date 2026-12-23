@@ -10,11 +10,11 @@ use Carp;
 
 =head1 VERSION
 
-Version 0.52
+Version 0.53
 
 =cut
 
-our $VERSION = q{0.52};
+our $VERSION = q{0.53};
 
 # One geocoder per FastCGI process, built on first use
 our $geocoder;
