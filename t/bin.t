@@ -42,11 +42,6 @@ use Test::Needs {
 };
 use Test::Most;
 
-# Diagnostics go to STDERR by default.  Point them at STDOUT, which is where the
-# TAP they belong with is already going, so that a failure on a machine the
-# author cannot run is reported with its reason.
-Test::More->builder->failure_output(\*STDOUT);
-
 use Cwd qw(abs_path);
 use DBI;
 use File::Path qw(make_path);
@@ -223,6 +218,18 @@ sub private_root
 	return $dir;
 }
 
+# Nothing but the one warning Web::VWF gives when the optional CGI::Alert (which
+# mails errors to the webmaster) isn't installed, as on a bare CI image, may reach
+# stderr.  Any other line is an error.
+sub page_stderr_ok
+{
+	my ($name) = @_;
+
+	script_stderr_unlike(qr/^(?![^\n]*CGI::Alert is not installed)[ \t]*\S/m, $name);
+
+	return;
+}
+
 # Give the next request a root and file caches of its own.
 sub fresh_site
 {
@@ -333,24 +340,24 @@ if(!$ENV{'AUTHOR_TESTING'}) {
 	script_stdout_like(qr/"longitude":-76\.84/, 'test 1: the Greenbelt address prints the stub longitude');
 	script_stdout_like(qr/"latitude":38\.99/, 'test 1: and the stub latitude');
 	script_stdout_like(qr/^Status: 200 OK\r?$/m, 'test 1: with a 200');
-	script_stderr_is('', 'test 1: no error output');
+	page_stderr_ok('test 1: no error output');
 
 	# Test 2 scans free text for place names.
 	script_runs(['bin/testcgibin', 2]);
 	script_stdout_like(qr/"longitude":-77\.01/, 'test 2: the scanned text finds Washington DC in the stub');
-	script_stderr_is('', 'test 2: no error output');
+	page_stderr_ok('test 2: no error output');
 
 	# Test 3 leaves the country out of the address, and the page puts the
 	# client's in.
 	script_runs(['bin/testcgibin', 3]);
 	script_stdout_like(qr/"longitude":-76\.84/, 'test 3: the address resolves without a country of its own');
-	script_stderr_is('', 'test 3: no error output');
+	page_stderr_ok('test 3: no error output');
 
 	# Test 4 gives the query page nothing to look up.
 	script_runs(['bin/testcgibin', 4]);
 	script_stdout_like(qr/^\{\}\s*\z/m, 'test 4: nothing to look up gives the empty object');
 	script_stdout_unlike(qr/latitude/, 'test 4: and no position');
-	script_stderr_is('', 'test 4: no error output');
+	page_stderr_ok('test 4: no error output');
 
 	# The two remaining pages are rendered from templates this distribution
 	# ships, so their output is the page and can be asserted as such.
@@ -371,7 +378,7 @@ if(!$ENV{'AUTHOR_TESTING'}) {
 	# the secret in the configuration.
 	script_stdout_like(qr/^Set-Cookie: csrf_token=[0-9]+:[0-9a-f]+:[0-9a-f]+;/m,
 		'index: the form comes with a CSRF token cookie');
-	script_stderr_is('', 'index: no error output');
+	page_stderr_ok('index: no error output');
 
 	# The landing page has just been served, and serving it recorded a visit in
 	# the log.  Write the log now, whole, so that the status page counts the rows
@@ -395,7 +402,7 @@ if(!$ENV{'AUTHOR_TESTING'}) {
 	script_stdout_like(
 		qr/dataPoints: \[\s*\{y: 2, label: "web"\},\s*\{y: 1, label: "mobile"\},\s*\{y: 3, label: "search"\},\s*\{y: 0, label: "robot"\},/,
 		'the chart holds the counts from the stub log: 2 web, 1 mobile, 3 search, 0 robots');
-	script_stderr_is('', 'meta_data: no error output');
+	page_stderr_ok('meta_data: no error output');
 
 	# Tests 7 and 8 are the two answers the same client gets, and the only
 	# difference between them is the user agent it sends: 7 sends one that
