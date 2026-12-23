@@ -20,7 +20,7 @@ https://pjcj.net
 <h1>Branch Coverage</h1>
 <table>
 <tr><td class="h" align="right">File:</td><td align="left">blib/lib/Geo/Coder/Free/OpenAddresses.pm</td></tr>
-<tr><td class="h" align="right">Coverage:</td><td align="left" class="c0">39.9%</td></tr>
+<tr><td class="h" align="right">Coverage:</td><td align="left" class="c0">41.6%</td></tr>
 </table>
 <div><br/></div>
 <table>
@@ -86,7 +86,7 @@ https://pjcj.net
 <tr><td class="h"><a id="L513">513</a></td><td class="c0">0</td><td class="c0">T</td><td class="c0">F</td><td class="s">if (my $twoletterstate = ($_locale_ca //= &quot;Locale::CA&quot;-&gt;new)-&gt;{&quot;province2code&quot;}{uc $c{&quot;subcountry&quot;}})</td></tr>
 <tr><td class="h"><a id="L518">518</a></td><td class="c0">0</td><td class="c0">T</td><td class="c0">F</td><td class="s">if (my $twoletterstate = ($_locale_us //= &quot;Locale::US&quot;-&gt;new)-&gt;{&quot;state2code&quot;}{uc $c{&quot;subcountry&quot;}})</td></tr>
 <tr><td class="h"><a id="L523">523</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">if ($c{&quot;subcountry&quot;})</td></tr>
-<tr><td class="h"><a id="L530">530</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">if ($addr{&quot;house_number&quot;})</td></tr>
+<tr><td class="h"><a id="L530">530</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($addr{&quot;house_number&quot;})</td></tr>
 <tr><td class="h"><a id="L531">531</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if (my $rc = $self-&gt;_search(\%addr, (&quot;house_number&quot;, &quot;road&quot;, &quot;city&quot;, &quot;state&quot;, &quot;country&quot;)))</td></tr>
 <tr><td class="h"><a id="L535">535</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">unless ($addr{&quot;house_number&quot;} and $$param{&quot;exact&quot;})</td></tr>
 <tr><td class="h"><a id="L536">536</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if (my $rc = $self-&gt;_search(\%addr, (&quot;road&quot;, &quot;city&quot;, &quot;state&quot;, &quot;country&quot;)))</td></tr>
@@ -100,7 +100,7 @@ https://pjcj.net
 <tr><td class="h"><a id="L564">564</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">if ($$href{&quot;type&quot;} and my $type = _abbreviate($$href{&quot;type&quot;}))</td></tr>
 <tr><td class="h"><a id="L567">567</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if ($$href{&quot;suffix&quot;})</td></tr>
 <tr><td class="h"><a id="L570">570</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if (my $prefix = $$href{&quot;prefix&quot;})</td></tr>
-<tr><td class="h"><a id="L573">573</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">if ($$href{&quot;number&quot;})</td></tr>
+<tr><td class="h"><a id="L573">573</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($$href{&quot;number&quot;})</td></tr>
 <tr><td class="h"><a id="L574">574</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if (my $rc = $self-&gt;_get($$href{&quot;number&quot;}, &quot;$street$city$state&quot;, &quot;US&quot;))</td></tr>
 <tr><td class="h"><a id="L579">579</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if (my $rc = $self-&gt;_get(&quot;$street$city$state&quot;, &quot;US&quot;))</td></tr>
 <tr><td class="h"><a id="L589">589</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if (scalar @addr == 5)</td></tr>
@@ -189,9 +189,9 @@ https://pjcj.net
 <tr><td class="h"><a id="L912">912</a></td><td class="c0">0</td><td class="c0">T</td><td class="c0">F</td><td class="s">if (my $abbrev = &quot;Locale::SubCountry&quot;-&gt;new(&quot;AU&quot;)-&gt;code(ucfirst lc $state))</td></tr>
 <tr><td class="h"><a id="L913">913</a></td><td class="c0">0</td><td class="c0">T</td><td class="c0">F</td><td class="s">if ($abbrev ne &quot;unknown&quot;)</td></tr>
 <tr><td class="h"><a id="L918">918</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($city =~ /^(\w[\w\s]+),\s*([,\w\s]+)/)</td></tr>
-<tr><td class="h"><a id="L923">923</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">if ($street =~ /^(\d+)\s+(.+)/)</td></tr>
+<tr><td class="h"><a id="L923">923</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($street =~ /^(\d+)\s+(.+)/)</td></tr>
 <tr><td class="h"><a id="L929">929</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if ($city eq &quot;MINSTER, THANET&quot;)</td></tr>
-<tr><td class="h"><a id="L933">933</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">if ($number)</td></tr>
+<tr><td class="h"><a id="L933">933</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($number)</td></tr>
 <tr><td class="h"><a id="L934">934</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if (my $rc = $self-&gt;_get(&quot;$number$street$city$state$c&quot;))</td></tr>
 <tr><td class="h"><a id="L939">939</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if (my $rc = $self-&gt;_get(&quot;$street$city$state$c&quot;))</td></tr>
 <tr><td class="h"><a id="L943">943</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">unless ($street and $$param{&quot;exact&quot;})</td></tr>
@@ -215,13 +215,13 @@ eval {
 })</td></tr>
 <tr><td class="h"><a id="L994">994</a></td><td class="c0">0</td><td class="c0">T</td><td class="c0">F</td><td class="s">unless defined $$fields{$key}</td></tr>
 <tr><td class="h"><a id="L996">996</a></td><td class="c0">0</td><td class="c0">T</td><td class="c0">F</td><td class="s">if (my $rc = $self-&gt;_search($fields, keys %{$fields;}))</td></tr>
-<tr><td class="h"><a id="L1006">1006</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if ($use_libpostal and $libpostal_is_installed == 0)</td></tr>
-<tr><td class="h"><a id="L1007">1007</a></td><td class="c0">0</td><td class="c0">T</td><td class="c0">F</td><td class="s">if (eval {
+<tr><td class="h"><a id="L1006">1006</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($use_libpostal and $libpostal_is_installed == 0)</td></tr>
+<tr><td class="h"><a id="L1007">1007</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if (eval {
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;do {
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;require Geo::libpostal
 }
 }) { }</td></tr>
-<tr><td class="h"><a id="L1017">1017</a></td><td class="c0">0</td><td class="c0">T</td><td class="c0">F</td><td class="s">if ($use_libpostal and $libpostal_is_installed == 1 and my(%addr) = Geo::libpostal::parse_address($location))</td></tr>
+<tr><td class="h"><a id="L1017">1017</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if ($use_libpostal and $libpostal_is_installed == 1 and my(%addr) = Geo::libpostal::parse_address($location))</td></tr>
 <tr><td class="h"><a id="L1018">1018</a></td><td class="c0">0</td><td class="c0">T</td><td class="c0">F</td><td class="s">if ($addr{&quot;country&quot;} and $addr{&quot;state&quot;} and $addr{&quot;country&quot;} =~ /^(Canada|United States|USA|US)$/i)</td></tr>
 <tr><td class="h"><a id="L1019">1019</a></td><td class="c0">0</td><td class="c0">T</td><td class="c0">F</td><td class="s">if ($street = $addr{&quot;road&quot;})</td></tr>
 <tr><td class="h"><a id="L1023">1023</a></td><td class="c0">0</td><td class="c0">T</td><td class="c0">F</td><td class="s">if ($addr{&#39;country&#39;} =~ /Canada/i) { }</td></tr>

@@ -4,768 +4,768 @@
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967011.57716,
+         "finish" : 1798025265.00073,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "createdatabase.PL",
-         "start" : 1797967011.57554,
-         "version" : "0.52"
+         "start" : 1798025264.99905,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967094.23071,
+         "finish" : 1798025354.316,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "-e",
-         "start" : 1797967012.39946,
-         "version" : "0.52"
+         "start" : 1798025265.89986,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967012.5655,
+         "finish" : 1798025266.06791,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "-e",
-         "start" : 1797967012.56534,
-         "version" : "0.52"
+         "start" : 1798025266.06773,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967013.29338,
+         "finish" : 1798025266.80338,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/00-load.t",
-         "start" : 1797967012.84426,
-         "version" : "0.52"
+         "start" : 1798025266.33977,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967014.95989,
+         "finish" : 1798025268.60619,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/10-new.t",
-         "start" : 1797967014.84863,
-         "version" : "0.52"
+         "start" : 1798025268.49196,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967016.60226,
+         "finish" : 1798025270.3718,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/30-basics.t",
-         "start" : 1797967016.53407,
-         "version" : "0.52"
+         "start" : 1798025270.29912,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967017.64918,
+         "finish" : 1798025271.53695,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/accuracy-vocabulary.t",
-         "start" : 1797967017.64266,
-         "version" : "0.52"
+         "start" : 1798025271.52692,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967018.15433,
+         "finish" : 1798025272.06313,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/admin1.t",
-         "start" : 1797967018.15158,
-         "version" : "0.52"
+         "start" : 1798025272.06016,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967018.73529,
+         "finish" : 1798025272.67397,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/admin2.t",
-         "start" : 1797967018.73288,
-         "version" : "0.52"
+         "start" : 1798025272.67135,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967019.21209,
+         "finish" : 1798025273.16075,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/all-fuzz.t",
-         "start" : 1797967019.21173,
-         "version" : "0.52"
+         "start" : 1798025273.16038,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967019.52188,
+         "finish" : 1798025275.94786,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/bin.t",
-         "start" : 1797967019.52158,
-         "version" : "0.52"
+         "start" : 1798025273.90236,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967019.99726,
+         "finish" : 1798025276.92785,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/cities.t",
-         "start" : 1797967019.9946,
-         "version" : "0.52"
+         "start" : 1798025276.92499,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967020.33745,
+         "finish" : 1798025277.27812,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/comment-spelling.t",
-         "start" : 1797967020.33712,
-         "version" : "0.52"
+         "start" : 1798025277.27779,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967020.60254,
+         "finish" : 1798025277.54785,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/critic.t",
-         "start" : 1797967020.60217,
-         "version" : "0.52"
+         "start" : 1798025277.54754,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967031.03522,
+         "finish" : 1798025288.28983,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/domain.t",
-         "start" : 1797967021.3821,
-         "version" : "0.52"
+         "start" : 1798025278.34778,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967032.48792,
+         "finish" : 1798025289.93833,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/downloads.t",
-         "start" : 1797967032.4861,
-         "version" : "0.52"
+         "start" : 1798025289.93585,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967033.27981,
+         "finish" : 1798025290.77172,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/dr5hn.t",
-         "start" : 1797967033.27731,
-         "version" : "0.52"
+         "start" : 1798025290.76857,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967055.1916,
+         "finish" : 1798025313.15016,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/edge_cases.t",
-         "start" : 1797967034.34863,
-         "version" : "0.52"
+         "start" : 1798025291.98783,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967038.82078,
+         "finish" : 1798025296.60938,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
-         "run" : "/tmp/MCBVvv72Be.pl",
-         "start" : 1797967038.75927,
-         "version" : "0.52"
+         "run" : "/tmp/0exK9yVFqN.pl",
+         "start" : 1798025296.54903,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967040.2991,
+         "finish" : 1798025298.19869,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
-         "run" : "/tmp/fu0xqzFCjD.pl",
-         "start" : 1797967040.23973,
-         "version" : "0.52"
+         "run" : "/tmp/8zg92kuRdh.pl",
+         "start" : 1798025298.13827,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967041.78871,
+         "finish" : 1798025299.81122,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
-         "run" : "/tmp/YfOemqy8Du.pl",
-         "start" : 1797967041.72658,
-         "version" : "0.52"
+         "run" : "/tmp/PT0nc_Gw78.pl",
+         "start" : 1798025299.74975,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967049.38708,
+         "finish" : 1798025307.48739,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
-         "run" : "/tmp/hpq_Fetohs.pl",
-         "start" : 1797967049.31222,
-         "version" : "0.52"
+         "run" : "/tmp/sCdtKkWzkf.pl",
+         "start" : 1798025307.4163,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967056.67917,
+         "finish" : 1798025314.71291,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/eof.t",
-         "start" : 1797967056.67882,
-         "version" : "0.52"
+         "start" : 1798025314.71259,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967056.9547,
+         "finish" : 1798025314.98314,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/eol.t",
-         "start" : 1797967056.95434,
-         "version" : "0.52"
+         "start" : 1798025314.98283,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967057.22246,
+         "finish" : 1798025315.25206,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/fixme.t",
-         "start" : 1797967057.22212,
-         "version" : "0.52"
+         "start" : 1798025315.25175,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967058.18099,
+         "finish" : 1798025316.20245,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/function.t",
-         "start" : 1797967058.01268,
-         "version" : "0.52"
+         "start" : 1798025316.04123,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967059.26074,
+         "finish" : 1798025317.37417,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/gv.t",
-         "start" : 1797967059.26044,
-         "version" : "0.52"
+         "start" : 1798025317.37386,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967060.94869,
+         "finish" : 1798025319.07496,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/integration.t",
-         "start" : 1797967060.04609,
-         "version" : "0.52"
+         "start" : 1798025318.15826,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967062.0617,
+         "finish" : 1798025320.28329,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/kwalitee.t",
-         "start" : 1797967062.06137,
-         "version" : "0.52"
+         "start" : 1798025320.28297,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967062.32674,
+         "finish" : 1798025320.54891,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/links.t",
-         "start" : 1797967062.32644,
-         "version" : "0.52"
+         "start" : 1798025320.5486,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967064.19588,
+         "finish" : 1798025322.45788,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/local.t",
-         "start" : 1797967062.95116,
-         "version" : "0.52"
+         "start" : 1798025321.17154,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967066.07434,
+         "finish" : 1798025324.34734,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/locales.t",
-         "start" : 1797967065.29611,
-         "version" : "0.52"
+         "start" : 1798025323.55071,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967067.12208,
+         "finish" : 1798025325.49549,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/location-predicates.t",
-         "start" : 1797967067.12107,
-         "version" : "0.52"
+         "start" : 1798025325.49459,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967067.49811,
+         "finish" : 1798025325.86608,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/location-rule.t",
-         "start" : 1797967067.47767,
-         "version" : "0.52"
+         "start" : 1798025325.84468,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967068.40105,
+         "finish" : 1798025326.77204,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/logic-reducer.t",
-         "start" : 1797967068.31524,
-         "version" : "0.52"
+         "start" : 1798025326.68731,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967069.39721,
+         "finish" : 1798025327.87198,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/manifest.t",
-         "start" : 1797967069.39691,
-         "version" : "0.52"
+         "start" : 1798025327.87166,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967069.66613,
+         "finish" : 1798025328.13233,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/maxmind.t",
-         "start" : 1797967069.66581,
-         "version" : "0.52"
+         "start" : 1798025328.13203,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967071.92772,
+         "finish" : 1798025330.48347,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/miss-cache.t",
-         "start" : 1797967070.4469,
-         "version" : "0.52"
+         "start" : 1798025328.9364,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967072.97972,
+         "finish" : 1798025331.66322,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/modules-used.t",
-         "start" : 1797967072.97938,
-         "version" : "0.52"
+         "start" : 1798025331.66291,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967073.24521,
+         "finish" : 1798025331.93597,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/namespaces.t",
-         "start" : 1797967073.2449,
-         "version" : "0.52"
+         "start" : 1798025331.93564,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967073.51083,
+         "finish" : 1798025332.20666,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/no404s.t",
-         "start" : 1797967073.51053,
-         "version" : "0.52"
+         "start" : 1798025332.20632,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967073.77559,
+         "finish" : 1798025332.47606,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/noopentickets.t",
-         "start" : 1797967073.77526,
-         "version" : "0.52"
+         "start" : 1798025332.47573,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967074.04184,
+         "finish" : 1798025332.74526,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/noplan.t",
-         "start" : 1797967074.04153,
-         "version" : "0.52"
+         "start" : 1798025332.74495,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967074.31833,
+         "finish" : 1798025333.02374,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/openaddr.t",
-         "start" : 1797967074.31802,
-         "version" : "0.52"
+         "start" : 1798025333.02342,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967075.0187,
+         "finish" : 1798025333.74012,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/optional-modules.t",
-         "start" : 1797967075.01229,
-         "version" : "0.52"
+         "start" : 1798025333.73435,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967076.14564,
+         "finish" : 1798025334.93884,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/osm.t",
-         "start" : 1797967076.143,
-         "version" : "0.52"
+         "start" : 1798025334.93636,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967078.60932,
+         "finish" : 1798025337.5875,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/path.t",
-         "start" : 1797967077.15416,
-         "version" : "0.52"
+         "start" : 1798025336.07564,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967079.68371,
+         "finish" : 1798025338.76276,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/pod-cm.t",
-         "start" : 1797967079.68341,
-         "version" : "0.52"
+         "start" : 1798025338.76247,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967079.94686,
+         "finish" : 1798025339.02864,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/pod-coverage.t",
-         "start" : 1797967079.94656,
-         "version" : "0.52"
+         "start" : 1798025339.02836,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967080.21111,
+         "finish" : 1798025339.29727,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/pod-snippets.t",
-         "start" : 1797967080.21081,
-         "version" : "0.52"
+         "start" : 1798025339.29696,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967080.47518,
+         "finish" : 1798025339.56449,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/pod-spelling.t",
-         "start" : 1797967080.47489,
-         "version" : "0.52"
+         "start" : 1798025339.56419,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967080.74284,
+         "finish" : 1798025339.83414,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/pod-synopsis.t",
-         "start" : 1797967080.74248,
-         "version" : "0.52"
+         "start" : 1798025339.83383,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967081.01612,
+         "finish" : 1798025340.10256,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/pod.t",
-         "start" : 1797967081.01583,
-         "version" : "0.52"
+         "start" : 1798025340.10227,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967081.30598,
+         "finish" : 1798025340.39818,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/port.t",
-         "start" : 1797967081.30567,
-         "version" : "0.52"
+         "start" : 1798025340.39785,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967081.58265,
+         "finish" : 1798025340.67408,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/prereq.t",
-         "start" : 1797967081.58225,
-         "version" : "0.52"
+         "start" : 1798025340.67376,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967081.9081,
+         "finish" : 1798025341.00508,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/provenance-sites.t",
-         "start" : 1797967081.87643,
-         "version" : "0.52"
+         "start" : 1798025340.97079,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967083.28736,
+         "finish" : 1798025342.44556,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/regression.t",
-         "start" : 1797967082.55127,
-         "version" : "0.52"
+         "start" : 1798025341.66912,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967084.34137,
+         "finish" : 1798025343.54392,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/scantext-region.t",
-         "start" : 1797967084.3303,
-         "version" : "0.52"
+         "start" : 1798025343.53241,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967085.83145,
+         "finish" : 1798025345.15761,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/scantext.t",
-         "start" : 1797967085.82983,
-         "version" : "0.52"
+         "start" : 1798025345.15558,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967086.80689,
+         "finish" : 1798025346.30734,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/strict.t",
-         "start" : 1797967086.80656,
-         "version" : "0.52"
+         "start" : 1798025346.30702,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967088.5415,
+         "finish" : 1798025348.12347,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/transaction.t",
-         "start" : 1797967087.10842,
-         "version" : "0.52"
+         "start" : 1798025346.61829,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967090.22499,
+         "finish" : 1798025349.95246,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/unit.t",
-         "start" : 1797967090.03982,
-         "version" : "0.52"
+         "start" : 1798025349.75384,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967091.30682,
+         "finish" : 1798025351.19029,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/unused.t",
-         "start" : 1797967091.30651,
-         "version" : "0.52"
+         "start" : 1798025351.18997,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967091.77906,
+         "finish" : 1798025351.68072,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/utils.t",
-         "start" : 1797967091.75414,
-         "version" : "0.52"
+         "start" : 1798025351.65379,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967092.15238,
+         "finish" : 1798025352.0742,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/vars.t",
-         "start" : 1797967092.15207,
-         "version" : "0.52"
+         "start" : 1798025352.07386,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967092.41832,
+         "finish" : 1798025352.34702,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/version.t",
-         "start" : 1797967092.41802,
-         "version" : "0.52"
+         "start" : 1798025352.34669,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967092.68329,
+         "finish" : 1798025352.61844,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/vwf-sync.t",
-         "start" : 1797967092.68299,
-         "version" : "0.52"
+         "start" : 1798025352.61814,
+         "version" : "0.53"
       },
       {
          "OS" : "linux",
          "abstract" : "Geocoding using free, locally-hosted databases",
          "dir" : "/home/runner/work/Geo-Coder-Free/Geo-Coder-Free",
-         "finish" : 1797967093.467,
+         "finish" : 1798025353.42348,
          "name" : "Geo-Coder-Free",
          "perl" : "5.40.5",
          "run" : "t/whosonfirst.t",
-         "start" : 1797967093.462,
-         "version" : "0.52"
+         "start" : 1798025353.41775,
+         "version" : "0.53"
       }
    ],
    "summary" : {
-      "/tmp/MCBVvv72Be.pl" : {},
-      "/tmp/YfOemqy8Du.pl" : {},
-      "/tmp/fu0xqzFCjD.pl" : {},
-      "/tmp/hpq_Fetohs.pl" : {},
+      "/tmp/0exK9yVFqN.pl" : {},
+      "/tmp/8zg92kuRdh.pl" : {},
+      "/tmp/PT0nc_Gw78.pl" : {},
+      "/tmp/sCdtKkWzkf.pl" : {},
       "Total" : {
          "branch" : {
-            "covered" : 734,
-            "error" : 1704,
-            "percentage" : 30.1066447908121,
+            "covered" : 741,
+            "error" : 1697,
+            "percentage" : 30.3937653814602,
             "total" : 2438,
             "uncoverable" : 0
          },
          "condition" : {
-            "covered" : 306,
-            "error" : 1419,
-            "percentage" : 17.7391304347826,
+            "covered" : 310,
+            "error" : 1415,
+            "percentage" : 17.9710144927536,
             "total" : 1725,
             "uncoverable" : 0
          },
@@ -776,9 +776,9 @@
             "total" : 34
          },
          "statement" : {
-            "covered" : 1755,
-            "error" : 2321,
-            "percentage" : 43.0569185475957,
+            "covered" : 1758,
+            "error" : 2318,
+            "percentage" : 43.1305201177625,
             "total" : 4076
          },
          "subroutine" : {
@@ -788,9 +788,9 @@
             "total" : 297
          },
          "total" : {
-            "covered" : 3096,
-            "error" : 5474,
-            "percentage" : 36.1260210035006,
+            "covered" : 3110,
+            "error" : 5460,
+            "percentage" : 36.2893815635939,
             "total" : 8570,
             "uncoverable" : 0
          }
@@ -1064,16 +1064,16 @@
       },
       "blib/lib/Geo/Coder/Free/OpenAddresses.pm" : {
          "branch" : {
-            "covered" : 166,
-            "error" : 250,
-            "percentage" : 39.9038461538462,
+            "covered" : 173,
+            "error" : 243,
+            "percentage" : 41.5865384615385,
             "total" : 416,
             "uncoverable" : 0
          },
          "condition" : {
-            "covered" : 52,
-            "error" : 115,
-            "percentage" : 31.1377245508982,
+            "covered" : 56,
+            "error" : 111,
+            "percentage" : 33.5329341317365,
             "total" : 167,
             "uncoverable" : 0
          },
@@ -1084,9 +1084,9 @@
             "total" : 5
          },
          "statement" : {
-            "covered" : 331,
-            "error" : 279,
-            "percentage" : 54.2622950819672,
+            "covered" : 334,
+            "error" : 276,
+            "percentage" : 54.7540983606557,
             "total" : 610
          },
          "subroutine" : {
@@ -1095,9 +1095,9 @@
             "total" : 38
          },
          "total" : {
-            "covered" : 592,
-            "error" : 644,
-            "percentage" : 47.8964401294498,
+            "covered" : 606,
+            "error" : 630,
+            "percentage" : 49.0291262135922,
             "total" : 1236,
             "uncoverable" : 0
          }
