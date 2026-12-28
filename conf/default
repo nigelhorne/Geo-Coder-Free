@@ -1,4 +1,6 @@
-SiteTitle: Free Geocoder
+SiteTitle:
+  English: Free Geocoder
+  Default: Free Geocoder
 Contents: Geocoder based on openaddresses and maxmind
 Host: geocode.nigelhorne.com
 # Where to find the templates
@@ -11,3 +13,40 @@ vwflog: /tmp/vwf.log
 # Web::VWF: where the site's pages are (relative to cgi-bin/)
 display:
   directory: ../display
+
+# CGI::IDS: refuse requests scoring above this (Web::VWF::Allow and Web::VWF::Display).
+# Ordinary queries score 0; fuzzed ones 9 or more
+security:
+  # Addresses that may request the restricted pages (meta_data), and nothing else
+  # special.  Add the administrator's address here.
+  access_restricted_pages:
+    allow_from:
+      - 127.0.0.1
+#     - 192.0.2.10
+  ids_threshold: 8
+
+# Per-address throttle (Web::VWF::Allow and Web::VWF::Display count separately):
+# more than max_items requests in interval seconds is a 429 with Retry-After.
+throttle:
+  max_items: 15
+  interval: 60
+
+# Countries whose visitors are refused.  Reviewed 2026-12-24: the built-in list,
+# written out so that it is a decision of the site's.
+blacklist_countries: BY MD RU CN BR UY TR MA VE SA CY CO MX IN RS PK UA
+
+# Email from the page script's logger (Log::Abstraction 0.44 or later).  With a
+# dkim sub-hash each email is DKIM-signed; domain should be the domain of the from
+# address, and selector names the public key at selector._domainkey.domain.  If
+# Mail::DKIM is missing or the key cannot be read the email is sent unsigned, with
+# a warning.
+# logger:
+#   sendmail:
+#     to: alerts@example.com
+#     from: webmaster@example.com
+#     subject: 'example.com: error in page.fcgi'
+#     level: warn
+#     dkim:
+#       domain: example.com
+#       selector: '202611'
+#       keyfile: /home/site/dkim/202611.private
