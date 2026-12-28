@@ -1090,7 +1090,7 @@ is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
 								</div>
 							</li></ul></details>
 <span class="">  690: 	} elsif (ref($self) eq &#39;HASH&#39;) {
-</span><span class="survived-2 tooltip" data-tooltip="Return value mutation survived. Add tests asserting exact return values. Boolean logic mutation survived. Add tests covering both true and false paths.">  691: 		return __PACKAGE__-&gt;new()-&gt;geocode($self);
+</span><span class="survived-2 tooltip" data-tooltip="Boolean logic mutation survived. Add tests covering both true and false paths. Return value mutation survived. Add tests asserting exact return values.">  691: 		return __PACKAGE__-&gt;new()-&gt;geocode($self);
 </span>
 					<details class="mutant-details">
 					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
@@ -1175,7 +1175,7 @@ is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
 </span><span class="">  752: 			my @triplets = _find_word_ngrams($scantext, 3, $ignore_words);
 </span><span class="">  753: 			my $res = $self-&gt;_resolve_scan_candidates(\@triplets, $country, $CONF_TRIPLET, $scantext);
 </span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  754: 			if (@{$res}) {
-</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="survived-2 tooltip" data-tooltip="Return value mutation survived. Add tests asserting exact return values. Boolean logic mutation survived. Add tests covering both true and false paths.">  755: 				return wantarray ? @{$res} : $res-&gt;[0];
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="survived-2 tooltip" data-tooltip="Boolean logic mutation survived. Add tests covering both true and false paths. Return value mutation survived. Add tests asserting exact return values.">  755: 				return wantarray ? @{$res} : $res-&gt;[0];
 </span>
 					<details class="mutant-details">
 					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
@@ -1203,7 +1203,7 @@ is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
 </span><span class="">  759: 			my @duplets = _find_word_ngrams($scantext, 2, $ignore_words);
 </span><span class="">  760: 			$res = $self-&gt;_resolve_scan_candidates(\@duplets, $country, $CONF_DUPLET, $scantext);
 </span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic.">  761: 			if (@{$res}) {
-</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="survived-2 tooltip" data-tooltip="Boolean logic mutation survived. Add tests covering both true and false paths. Return value mutation survived. Add tests asserting exact return values.">  762: 				return wantarray ? @{$res} : $res-&gt;[0];
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="survived-2 tooltip" data-tooltip="Return value mutation survived. Add tests asserting exact return values. Boolean logic mutation survived. Add tests covering both true and false paths.">  762: 				return wantarray ? @{$res} : $res-&gt;[0];
 </span>
 					<details class="mutant-details">
 					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
@@ -1258,7 +1258,7 @@ is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
 </span><span class="">  793: 							$self-&gt;{&#39;openaddr&#39;}-&gt;geocode(&quot;$candidate, $country&quot;);
 </span><span class="">  794: 						push @regional, @hits if @hits;
 </span><span class="">  795: 					}
-</span><span class="survived-2 tooltip" data-tooltip="Boolean logic mutation survived. Add tests covering both true and false paths. Return value mutation survived. Add tests asserting exact return values.">  796: 					return wantarray ? @regional : $regional[0] if @regional;
+</span><span class="survived-2 tooltip" data-tooltip="Return value mutation survived. Add tests asserting exact return values. Boolean logic mutation survived. Add tests covering both true and false paths.">  796: 					return wantarray ? @regional : $regional[0] if @regional;
 </span>
 					<details class="mutant-details">
 					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
@@ -1911,7 +1911,7 @@ is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
 </span><span class=""> 1344: 		} elsif ($self eq __PACKAGE__) {
 </span><span class=""> 1345: 			Carp::croak(_i18n(&#39;usage_reverse&#39;, $self));
 </span><span class=""> 1346: 		}
-</span><span class="survived-2 tooltip" data-tooltip="Boolean logic mutation survived. Add tests covering both true and false paths. Return value mutation survived. Add tests asserting exact return values."> 1347: 		return __PACKAGE__-&gt;new()-&gt;reverse_geocode($self);
+</span><span class="survived-2 tooltip" data-tooltip="Return value mutation survived. Add tests asserting exact return values. Boolean logic mutation survived. Add tests covering both true and false paths."> 1347: 		return __PACKAGE__-&gt;new()-&gt;reverse_geocode($self);
 </span>
 					<details class="mutant-details">
 					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
@@ -1934,7 +1934,7 @@ is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
 								</div>
 							</li></ul></details>
 <span class=""> 1348: 	} elsif (ref($self) eq &#39;HASH&#39;) {
-</span><span class="survived-2 tooltip" data-tooltip="Return value mutation survived. Add tests asserting exact return values. Boolean logic mutation survived. Add tests covering both true and false paths."> 1349: 		return __PACKAGE__-&gt;new()-&gt;reverse_geocode($self);
+</span><span class="survived-2 tooltip" data-tooltip="Boolean logic mutation survived. Add tests covering both true and false paths. Return value mutation survived. Add tests asserting exact return values."> 1349: 		return __PACKAGE__-&gt;new()-&gt;reverse_geocode($self);
 </span>
 					<details class="mutant-details">
 					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
@@ -1963,7 +1963,7 @@ is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
 </span><span class=""> 1354: 	# M8 (tautology - same pattern fixed in geocode): both arms are identical;
 </span><span class=""> 1355: 	# context propagates implicitly through return.
 </span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1356: 	if ($self-&gt;{&#39;openaddr&#39;}) {
-</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="survived-2 tooltip" data-tooltip="Return value mutation survived. Add tests asserting exact return values. Boolean logic mutation survived. Add tests covering both true and false paths."> 1357: 		return $self-&gt;{&#39;openaddr&#39;}-&gt;reverse_geocode(\%params);
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class="survived-2 tooltip" data-tooltip="Boolean logic mutation survived. Add tests covering both true and false paths. Return value mutation survived. Add tests asserting exact return values."> 1357: 		return $self-&gt;{&#39;openaddr&#39;}-&gt;reverse_geocode(\%params);
 </span>
 					<details class="mutant-details">
 					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
